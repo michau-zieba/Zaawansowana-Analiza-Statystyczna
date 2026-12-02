@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pulpit: ANOVA, Welch i testy nieparametryczne</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Caveat+Brush&display=swap">
+<style>
+
+/* Layout: notebook-style pulpit — sticky data panel on the left, live stat tiles + charts on the right, practice below. Single light look, same as the class decks. */
+:root{
+  --paper:#ffffff; --ink:#111111; --soft:#5d5a63; --line:#e6e3ea;
+  --red:#e3201b; --yellow:#ffc21a; --blue:#1f78c8; --green:#22a447;
+  --yellowBg:#fff6d6; --blueBg:#e6f1fb; --redBg:#fde6e5; --greenBg:#e5f6ea;
+  --f-display:"Titan One","Arial Black",Impact,sans-serif;
+  --f-body:"Courier Prime","Courier New",Courier,monospace;
+  --f-hand:"Caveat Brush","Comic Sans MS",cursive;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;margin:0}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:clamp(1.9rem,4.5vw,3rem)}
+h2{font-size:clamp(1.35rem,2.6vw,1.8rem)}
+h3{font-size:1.1rem}
+p{margin:0}
+.eyebrow{font-weight:700;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.hand{font-family:var(--f-hand);font-size:1.5em;line-height:1}
+.tn{font-variant-numeric:tabular-nums}
+button,input,textarea,select{font:inherit;color:inherit}
+.btn{background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:.3em .75em;font-weight:700;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.sel{background:var(--ink);color:var(--paper)}
+.btn:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* header */
+header.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;border-bottom:6px solid var(--ink);padding-bottom:18px}
+header.top .credit{text-align:right;font-size:.9rem}
+header.top .credit b{display:inline-block;border-bottom:5px solid var(--yellow);line-height:1.1}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:14px;height:14px;border:2px solid var(--ink);display:inline-block}
+
+/* main grid */
+.main{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:24px;align-items:start}
+.panel{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--yellow);padding:16px;display:flex;flex-direction:column;gap:12px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);background:var(--paper)}
+.vals-head{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;font-weight:700;color:var(--soft)}
+.vals{display:flex;flex-wrap:wrap;gap:4px;max-height:240px;overflow-y:auto;background:var(--yellowBg);border:2px solid var(--ink);padding:8px}
+.vals span{border:1.5px solid var(--ink);background:var(--paper);padding:0 .35em;font-size:.85rem;cursor:pointer}
+.vals span.out{background:var(--ink);color:var(--paper)}
+.vals span.on{background:var(--red);color:var(--paper);border-color:var(--red)}
+.panel .hint{font-size:.82rem;color:var(--soft)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:.8rem;padding:.15em .5em;box-shadow:2px 2px 0 var(--ink)}
+.err{color:var(--red);font-weight:700;font-size:.85rem}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.add input{border:2px solid var(--ink);padding:.25em .5em;min-width:0}
+
+.right{display:flex;flex-direction:column;gap:22px;min-width:0}
+.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.group{border:3px solid var(--ink);padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.group.c{box-shadow:6px 6px 0 var(--yellow)} .group.d{box-shadow:6px 6px 0 var(--blue)} .group.s{box-shadow:6px 6px 0 var(--red)}
+.group h3 .hand{font-size:1.2em;margin-right:4px}
+.group.c h3 .hand{color:#c78f00}.group.d h3 .hand{color:var(--blue)}.group.s h3 .hand{color:var(--red)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{border-top:2px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:0;cursor:help;min-width:0}
+.tile .k{font-size:.78rem;color:var(--soft);font-weight:700}
+.tile .v{font-family:var(--f-display);font-size:1.45rem;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .v.small{font-size:1.05rem}
+.tile.full{grid-column:1/-1}
+.tile[aria-expanded="true"] .k{color:var(--ink)}
+.tipbox{font-size:.85rem;background:var(--blueBg);border-left:5px solid var(--blue);padding:8px 10px}
+.pill{display:inline-block;border:2px solid currentColor;padding:0 .45em;font-weight:700;font-size:.8rem;line-height:1.5}
+.pill.g{color:#16773a;background:var(--greenBg)}.pill.y{color:#8a5f00;background:var(--yellowBg)}.pill.r{color:#b3150f;background:var(--redBg)}.pill.b{color:#145a96;background:var(--blueBg)}
+
+.charts{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+.card{border:3px solid var(--ink);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card svg{width:100%;height:auto;display:block}
+.card svg text{font-family:var(--f-body);fill:var(--ink)}
+.toggles{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem;font-weight:700}
+.toggles label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+
+.readout{border:3px solid var(--ink);background:var(--yellowBg);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.readout .apa{background:var(--paper);border:2px dashed var(--ink);padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.readout .apa .btn{font-size:.8rem;padding:.1em .5em;box-shadow:2px 2px 0 var(--ink)}
+
+/* practice */
+.section{display:flex;flex-direction:column;gap:14px}
+.section > header{display:flex;flex-direction:column;gap:4px}
+.lab{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:20px;align-items:start}
+.tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tasks button{width:100%;text-align:left;border:3px solid var(--ink);background:var(--paper);padding:8px 10px;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.tasks button:hover{background:var(--yellowBg)}
+.tasks button[aria-pressed="true"]{box-shadow:5px 5px 0 var(--red);background:var(--yellowBg)}
+.tasks button.done{background:var(--greenBg)}
+.tasks .n{font-family:var(--f-display);font-size:1.3rem;width:1.6em;text-align:center}
+.tasks button.done .n{color:#16773a}
+.tasks .tt{font-weight:700;font-size:.92rem;line-height:1.25}
+.labcard{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--red);padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.labcard svg{width:100%;height:auto;display:block}
+.labcard svg text{font-family:var(--f-body);fill:var(--ink)}
+.taskbox{background:var(--yellowBg);border:2px solid var(--ink);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.taskbox.ok{background:var(--greenBg)}
+.conds{display:flex;flex-wrap:wrap;gap:6px}
+.sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
+.sliders label{display:flex;flex-direction:column;gap:2px;font-weight:700;font-size:.9rem}
+.sliders small{font-weight:400;color:var(--soft)}
+.sliders input{width:100%;accent-color:var(--red)}
+.labstats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.95rem}
+@media (max-width:820px){.lab{grid-template-columns:1fr}.sliders{grid-template-columns:1fr}}
+.ch{border:3px solid var(--ink);padding:10px 12px;display:flex;flex-direction:column;gap:6px;transition:background .25s}
+.ch.done{background:var(--greenBg)}
+.ch .st{font-weight:700;font-size:.85rem}
+.ch.done .st{color:#16773a}
+.ch .st::before{content:"☐ "}
+.ch.done .st::before{content:"☑ "}
+.score{font-family:var(--f-display);font-size:1.4rem}
+
+.cheat-wrap{overflow-x:auto;border:3px solid var(--ink)}
+table.cheat{border-collapse:collapse;width:100%;min-width:720px;font-size:.92rem}
+table.cheat th{background:var(--ink);color:var(--paper);text-align:left;padding:.45em .7em}
+table.cheat td{padding:.45em .7em;border-top:2px solid var(--line);vertical-align:top}
+table.cheat td:first-child{font-weight:700;white-space:nowrap}
+table.cheat tr.sec td{background:var(--yellowBg);font-family:var(--f-display);font-weight:400;border-top:3px solid var(--ink)}
+
+.quiz{display:flex;flex-direction:column;gap:12px}
+.q{border-bottom:2px solid var(--line);padding-bottom:10px;display:flex;flex-direction:column;gap:6px}
+.q .opts{display:flex;flex-wrap:wrap;gap:6px}
+.q .opts .btn{font-size:.85rem;padding:.15em .55em;box-shadow:2px 2px 0 var(--ink)}
+.q .opts .btn.ok{background:var(--green);border-color:var(--green);color:var(--paper)}
+.q .opts .btn.no{background:var(--red);border-color:var(--red);color:var(--paper)}
+.q .why{font-size:.85rem;color:var(--soft)}
+
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.jam{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--blue);padding:14px;display:flex;flex-direction:column;gap:8px}
+.path{font-weight:700;background:var(--blueBg);padding:.2em .5em;display:inline-block}
+footer{border-top:6px solid var(--ink);padding-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:.85rem;color:var(--soft)}
+
+@media (max-width:1050px){.groups{grid-template-columns:1fr}.charts{grid-template-columns:1fr}}
+@media (max-width:820px){.main{grid-template-columns:1fr}.panel{position:static}.two{grid-template-columns:1fr}header.top{grid-template-columns:1fr}header.top .credit{text-align:left}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- pulpit korelacji ---- */
+.panel{gap:10px}
+.sl{display:flex;flex-direction:column;gap:2px}
+.sl .lbl{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:.88rem}
+.sl output{font-family:var(--f-display);font-weight:400;color:var(--red);font-size:1.1rem}
+.sl input{width:100%;accent-color:var(--red)}
+.sl small{color:var(--soft);font-size:.76rem;line-height:1.3}
+.names{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.names label{display:flex;flex-direction:column;font-size:.75rem;font-weight:700;color:var(--soft)}
+.names input{border:2px solid var(--ink);padding:.15em .4em;min-width:0;font-size:.85rem;color:var(--ink)}
+.chk{display:flex;gap:6px;align-items:center;font-size:.85rem;font-weight:700;cursor:pointer}
+.group.a{box-shadow:6px 6px 0 var(--green)}
+.group.a h3 .hand{color:var(--green)}
+.rec{font-size:.9rem;border-left:5px solid var(--ink);padding:6px 10px;background:var(--yellowBg)}
+.rec.p{border-color:var(--blue);background:var(--blueBg)}
+.rec.s{border-color:var(--red);background:var(--redBg)}
+.charts3{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.hists{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.card .pt{cursor:grab}
+.card svg.sc{touch-action:none;cursor:crosshair}
+.tipline{font-size:.82rem;color:var(--soft);min-height:1.3em}
+.warnbox{font-size:.88rem;background:var(--redBg);border-left:5px solid var(--red);padding:8px 10px}
+.chgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.guess{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:20px;align-items:start}
+.guess .ctl{display:flex;flex-direction:column;gap:10px}
+.verdict{font-weight:700;font-size:.9rem;border-left:6px solid var(--soft);padding:.3em .7em}
+.verdict.good{border-color:var(--green);background:var(--greenBg)}
+.verdict.warn{border-color:var(--yellow);background:var(--yellowBg)}
+.verdict.bad{border-color:var(--red);background:var(--redBg)}
+.ex{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--yellow);padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.exhead{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.extabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:3px solid var(--ink);padding-bottom:10px}
+.extabs button{border:3px solid var(--ink);background:var(--paper);font-weight:700;padding:.2em .7em;cursor:pointer;font-size:.9rem}
+.extabs button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.extabs button.done{background:var(--greenBg);color:#16773a;border-color:#16773a}
+.extabs button.done[aria-selected="true"]{background:#16773a;color:#fff}
+.extask{font-size:1.15rem;font-weight:700;line-height:1.35}
+.exgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.excol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.explot{padding:8px}
+@media (max-width:900px){.exgrid{grid-template-columns:1fr}}
+.exsl{border:3px solid var(--ink);background:var(--yellowBg);padding:8px 12px}
+.exsl .lbl{font-size:1rem}
+.exlive{font-size:.95rem;font-variant-numeric:tabular-nums}
+.exhintbox{background:var(--blueBg);border-left:5px solid var(--blue);padding:8px 10px;font-size:.92rem}
+.exok{background:var(--greenBg);border-left:5px solid var(--green);padding:8px 10px;font-size:.95rem}
+@media (max-width:1050px){.charts3{grid-template-columns:1fr}}
+@media (max-width:820px){.guess{grid-template-columns:1fr}.hists{grid-template-columns:1fr}}
+.typechips{display:flex;flex-wrap:wrap;gap:6px}
+.typechips .btn{font-size:.85rem}
+.typechips .btn.sel{background:var(--ink);color:var(--paper)}
+.grp{display:none}.grp.on{display:flex;flex-direction:column;gap:10px}
+
+.names3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.names3 label{display:flex;flex-direction:column;font-size:.75rem;font-weight:700;color:var(--soft)}
+.names3 input{border:2px solid var(--ink);padding:.15em .4em;min-width:0;font-size:.85rem;color:var(--ink)}
+.tiles.wide{grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr))}
+.group .badge{display:none;font-family:var(--f-body);font-size:.7rem;font-weight:700;background:var(--ink);color:var(--paper);padding:.1em .5em;vertical-align:middle;margin-left:6px;letter-spacing:.05em;text-transform:uppercase}
+.group.pick{outline:4px solid var(--ink);outline-offset:4px}
+.group.pick .badge{display:inline-block}
+.group:not(.pick):not(.a){opacity:.72}
+.hists3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.hists3{grid-template-columns:1fr}}
+.group h3{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+ <div style="display:flex;flex-direction:column;gap:8px">
+  <div class="eyebrow">Statystyka w psychologii: analiza wariancji i testy nieparametryczne</div>
+  <h1>Pulpit: ANOVA, Welch czy test nieparametryczny?</h1>
+  <p style="max-width:70ch">Wybierz schemat badania, ustaw dane suwakami albo kliknij gotowy przykład. Pulpit od razu policzy wszystkie trzy testy, sprawdzi założenia i podpowie, który wynik odczytać.</p>
+  <div class="legend"><span><i style="background:var(--blue)"></i>test klasyczny</span><span><i style="background:var(--yellow)"></i>test z poprawką</span><span><i style="background:var(--red)"></i>test nieparametryczny</span><span><i style="background:var(--green)"></i>założenia</span></div>
+ </div>
+ <div class="credit"><b>mgr Michał Zięba</b><br>USWPS Poznań – materiały dydaktyczne</div>
+</header>
+
+<div class="main">
+ <aside class="panel" aria-labelledby="dataH">
+  <h2 id="dataH">Twoje dane</h2>
+  <div class="hint">Schemat badania:</div>
+  <div class="typechips" id="types"></div>
+  <div class="hint">Gotowe przykłady:</div>
+  <div class="presets" id="presets"></div>
+  <div class="names3"><label id="nl1">Grupa 1<input id="name1"></label><label id="nl2">Grupa 2<input id="name2"></label><label id="nl3">Grupa 3<input id="name3"></label></div>
+  <div class="names" style="grid-template-columns:1fr"><label>Zmienna zależna<input id="nameY"></label></div>
+
+  <div class="sl"><div class="lbl"><span id="lM1">Średnia grupy 1</span> <output id="oM1"></output></div><input type="range" id="sM1" min="0" max="100" step="0.5" aria-label="Średnia 1"></div>
+  <div class="sl"><div class="lbl"><span id="lM2">Średnia grupy 2</span> <output id="oM2"></output></div><input type="range" id="sM2" min="0" max="100" step="0.5" aria-label="Średnia 2"></div>
+  <div class="sl"><div class="lbl"><span id="lM3">Średnia grupy 3</span> <output id="oM3"></output></div><input type="range" id="sM3" min="0" max="100" step="0.5" aria-label="Średnia 3"></div>
+  <div class="sl"><div class="lbl"><span id="lS1">SD grupy 1</span> <output id="oS1"></output></div><input type="range" id="sS1" min="1" max="30" step="0.5" aria-label="SD 1"></div>
+  <div class="sl"><div class="lbl"><span id="lS2">SD grupy 2</span> <output id="oS2"></output></div><input type="range" id="sS2" min="1" max="30" step="0.5" aria-label="SD 2"></div>
+  <div class="sl"><div class="lbl"><span id="lS3">SD grupy 3</span> <output id="oS3"></output></div><input type="range" id="sS3" min="1" max="30" step="0.5" aria-label="SD 3"></div>
+  <div class="grp" id="gBet">
+   <div class="sl"><div class="lbl">Osób w grupie 1 <output id="oN1"></output></div><input type="range" id="sN1" min="4" max="200" step="1" aria-label="Liczebność grupy 1"></div>
+   <div class="sl"><div class="lbl">Osób w grupie 2 <output id="oN2"></output></div><input type="range" id="sN2" min="4" max="200" step="1" aria-label="Liczebność grupy 2"></div>
+   <div class="sl"><div class="lbl">Osób w grupie 3 <output id="oN3"></output></div><input type="range" id="sN3" min="4" max="200" step="1" aria-label="Liczebność grupy 3"></div>
+  </div>
+  <div class="grp" id="gWit">
+   <div class="sl"><div class="lbl">Liczba osób <output id="oN"></output></div><input type="range" id="sN" min="4" max="200" step="1" aria-label="Liczba osób"></div>
+   <div class="sl"><div class="lbl">Korelacja między pomiarami <output id="oR"></output></div><input type="range" id="sR" min="0" max="0.95" step="0.05" aria-label="Korelacja między pomiarami"><small>im bardziej osoby „trzymają” swój poziom we wszystkich pomiarach, tym wyższa</small></div>
+  </div>
+  <div class="sl"><div class="lbl">Skośność rozkładu <output id="oSk"></output></div><input type="range" id="sSk" min="0" max="1" step="0.05" aria-label="Skośność"><small>wydłuża prawy ogon wyników</small></div>
+  <div class="sl"><div class="lbl">Wyniki odstające w grupie 1 <output id="oOut"></output></div><input type="range" id="sOut" min="0" max="3" step="1" aria-label="Liczba wyników odstających"><small>osoby z wynikiem ok. 4,5 SD powyżej średniej</small></div>
+  <div class="hint">Skala zmiennej zależnej:</div>
+  <div class="typechips" id="scale"></div>
+  <div class="row"><button class="btn" type="button" id="reseed">Losuj nowe osoby</button></div>
+ </aside>
+
+ <div class="right">
+  <div class="groups">
+   <section class="group d" id="g1"><h3><span class="hand">F</span> <span id="g1t">ANOVA (F Fishera)</span> <span class="badge">odczytaj</span></h3>
+    <div class="tiles">
+     <div class="tile full"><span class="k" id="k1">F</span><span class="v" id="v1">–</span></div>
+     <div class="tile"><span class="k">p</span><span class="v small" id="p1">–</span></div>
+     <div class="tile"><span class="k" id="e1k">η²</span><span class="v small" id="e1">–</span></div>
+    </div></section>
+   <section class="group c" id="g2"><h3><span class="hand">W</span> <span id="g2t">ANOVA Welcha</span> <span class="badge">odczytaj</span></h3>
+    <div class="tiles">
+     <div class="tile full"><span class="k" id="k2">F</span><span class="v" id="v2">–</span></div>
+     <div class="tile"><span class="k">p</span><span class="v small" id="p2">–</span></div>
+     <div class="tile"><span class="k" id="e2k">df2</span><span class="v small" id="e2">–</span></div>
+    </div></section>
+   <section class="group s" id="g3"><h3><span class="hand">R</span> <span id="g3t">Kruskal-Wallis</span> <span class="badge">odczytaj</span></h3>
+    <div class="tiles">
+     <div class="tile full"><span class="k" id="k3">χ²</span><span class="v" id="v3">–</span></div>
+     <div class="tile"><span class="k">p</span><span class="v small" id="p3">–</span></div>
+     <div class="tile"><span class="k" id="e3k">ε²</span><span class="v small" id="e3">–</span></div>
+    </div></section>
+  </div>
+  <section class="group a" aria-labelledby="gA"><h3 id="gA"><span class="hand">✓</span> Założenia</h3>
+   <div class="tiles wide" id="aTiles"></div></section>
+  <div class="rec" id="rec"></div>
+
+  <div class="charts3">
+   <div class="card"><h3 id="c1h">Wyniki osób</h3><svg id="dots" viewBox="0 0 640 420" role="img" aria-label="Wyniki osób w grupach"></svg><div class="tipline" id="c1t"></div></div>
+   <div class="card"><h3 id="c2h">Gdzie wypada nasz wynik?</h3><svg id="dist" viewBox="0 0 440 420" role="img" aria-label="Rozkład statystyki testowej"></svg><div class="tipline" id="c2t"></div></div>
+  </div>
+  <div class="hists3">
+   <div class="card"><h3 id="h1h">Rozkład</h3><svg id="h1" viewBox="0 0 440 200" role="img" aria-label="Histogram 1"></svg></div>
+   <div class="card"><h3 id="h2h">Rozkład</h3><svg id="h2" viewBox="0 0 440 200" role="img" aria-label="Histogram 2"></svg></div>
+   <div class="card"><h3 id="h3h">Rozkład</h3><svg id="h3" viewBox="0 0 440 200" role="img" aria-label="Histogram 3"></svg></div>
+  </div>
+
+  <section class="ex" aria-labelledby="exH">
+   <div class="exhead"><div><div class="eyebrow">Ćwiczenia na żywo</div><h2 id="exH">Zadanie po zadaniu</h2></div><span class="score" id="chScore">0 / 6</span></div>
+   <div class="extabs" role="tablist" id="exTabs"></div>
+   <div class="exbody" role="tabpanel">
+    <div class="exgrid"><div class="excol">
+     <p class="extask" id="exTask"></p>
+     <div class="sl exsl"><div class="lbl"><span id="exSlL"></span> <output id="exSlO"></output></div><input type="range" id="exSl" aria-label="Suwak do zadania"></div>
+     <div class="exlive" id="exLive"></div>
+     <div class="row"><button class="btn" type="button" id="exHint">Podpowiedź</button><button class="btn" type="button" id="exNext">Następne zadanie →</button></div>
+     <p class="exhintbox" id="exHintBox" hidden></p>
+     <p class="exok" id="exOk" hidden></p>
+    </div>
+    <div class="card explot"><svg id="exSc" viewBox="0 0 560 400" role="img" aria-label="Wykres do ćwiczenia"></svg></div>
+    </div>
+   </div>
+  </section>
+
+  <div class="readout"><h3>Jak to opisać?</h3><p id="desc"></p>
+   <div class="apa"><span id="apa"></span><button class="btn" type="button" id="copy">Kopiuj</button></div></div>
+ </div>
+</div>
+
+<section class="section" aria-labelledby="cH">
+ <header><div class="eyebrow">Ściąga</div><h2 id="cH">Klasyczna ANOVA, Welch czy test nieparametryczny?</h2></header>
+ <div class="cheat-wrap"><table class="cheat">
+  <thead><tr><th></th><th>ANOVA (F Fishera)</th><th>ANOVA Welcha</th><th>Kruskal-Wallis</th><th>Friedman</th></tr></thead>
+  <tbody>
+   <tr class="sec"><td colspan="5">Kiedy</td></tr>
+   <tr><td>Schemat</td><td colspan="3">3 i więcej <b>niezależnych grup</b></td><td>3 i więcej <b>pomiarów</b> tych samych osób</td></tr>
+   <tr><td>Skala zmiennej zależnej</td><td colspan="2"><b>ilościowa</b></td><td colspan="2"><b>porządkowa</b> albo ilościowa</td></tr>
+   <tr><td>Wybieramy, gdy</td><td>założenia spełnione</td><td><b>Levene istotny</b> (nierówne wariancje)</td><td colspan="2">skala porządkowa, nieusuwalne wyniki odstające, bardzo małe grupy z nienormalnym rozkładem</td></tr>
+   <tr class="sec"><td colspan="5">Wynik</td></tr>
+   <tr><td>Statystyka</td><td>F(df1, df2)</td><td>F(df1; df2 z przecinkiem)</td><td>χ²(k − 1)</td><td>χ²(k − 1)</td></tr>
+   <tr><td>Co porównuje</td><td colspan="2"><b>średnie</b></td><td>średnie <b>rangi</b> (rangi dla wszystkich osób razem)</td><td>sumy <b>rang</b> (rangi osobno u każdej osoby)</td></tr>
+   <tr><td>Siła efektu</td><td>η²</td><td>η² (z klasycznej ANOVA)</td><td>ε²</td><td>Jamovi nie podaje</td></tr>
+   <tr><td>Porównania parami</td><td>Tukey</td><td>Games-Howell</td><td>DSCF</td><td>Durbin-Conover</td></tr>
+   <tr><td>Zapis</td><td><i>F</i>(2, 87) = 33,51; <i>p</i> &lt; 0,001</td><td><i>F</i>(2; 53,53) = 0,80; <i>p</i> = 0,456</td><td>χ²(2) = 6,52; <i>p</i> = 0,038; ε² = 0,28</td><td>χ²(2) = 20,00; <i>p</i> &lt; 0,001</td></tr>
+   <tr><td>Uwaga</td><td colspan="5">Przy powtarzanym pomiarze odpowiednikiem Welcha jest poprawka <b>Greenhouse'a-Geissera</b> (gdy test Mauchly'ego jest istotny). Progi η² i ε²: 0,01 mały, 0,06 średni, 0,14 duży efekt.</td></tr>
+  </tbody></table></div>
+</section>
+
+<div class="two">
+ <section class="section" aria-labelledby="qH"><header><div class="eyebrow">Sprawdź się</div><h2 id="qH">Szybki quiz</h2></header>
+  <div class="quiz" id="quiz"></div><div class="row"><span class="score" id="qScore">0 / 8</span><button class="btn" type="button" id="qReset" style="font-size:.8rem">Od nowa</button></div></section>
+ <section class="section" aria-labelledby="jH"><header><div class="eyebrow">W programie</div><h2 id="jH">Jak to zrobić w Jamovi?</h2></header>
+  <div class="jam"><h3>ANOVA i ANOVA Welcha</h3><span class="path">Analizy → ANOVA → Jednoczynnikowa ANOVA</span><p>W części <b>Wariancje</b> zaznacz <b>Nie zakładaj równości (Welch)</b> albo <b>Zakładaj równość (Fisher)</b>. W <b>Weryfikacji założeń</b> zaznacz <b>Test homogeniczności</b>. Porównania parami: Tukey (Fisher) albo Games-Howell (Welch).</p></div>
+  <div class="jam"><h3>Kruskal-Wallis</h3><span class="path">Analizy → ANOVA → Nieparametryczne: Jednoczynnikowa ANOVA</span><p>Zaznacz <b>Wielkość efektu</b> (ε²) i <b>Porównania parami DSCF</b>.</p></div>
+  <div class="jam"><h3>Friedman</h3><span class="path">Analizy → ANOVA → Nieparametryczne: Powtarzane pomiary ANOVA</span><p>Przenieś wszystkie pomiary. Zaznacz <b>Porównania parami (Durbin-Conover)</b> i <b>Statystyki opisowe</b>.</p></div>
+  <div class="jam"><h3>Normalność</h3><span class="path">Eksploracja → Statystyki opisowe</span><p><b>Podziel według</b> zmiennej grupującej i zaznacz <b>Test Shapiro-Wilka</b>. Przy powtarzanym pomiarze sprawdź każdy pomiar osobno.</p></div>
+ </section>
+</div>
+
+<footer><span>mgr Michał Zięba, USWPS Poznań – materiały dydaktyczne</span><span>ANOVA, Welch i testy nieparametryczne</span></footer>
+</div>
+<script>
+(function(){
+/* ---- statystyka: rozkłady, losowanie, testy ---- */
+function lgamma(x){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);x-=1;let a=c[0];const t=x+g+0.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
+function betacf(x,a,b){const MAXIT=300,EPS=3e-14,FPMIN=1e-300;let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<FPMIN)d=FPMIN;d=1/d;let h=d;
+  for(let m=1;m<=MAXIT;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<EPS)break}return h}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betacf(x,a,b)/a:1-bt*betacf(1-x,b,a)/b}
+const tPdf=(t,df)=>Math.exp(lgamma((df+1)/2)-lgamma(df/2)-0.5*Math.log(df*Math.PI)-(df+1)/2*Math.log(1+t*t/df));
+const tP2=(t,df)=>ibeta(df/(df+t*t),df/2,0.5);            /* dwustronne p */
+const tP1=(t,df)=>t>=0?tP2(t,df)/2:1-tP2(t,df)/2;          /* jednostronne p (prawy ogon) */
+const fPdf=(x,d1,d2)=>x<=0?0:Math.exp(0.5*(d1*Math.log(d1*x)+d2*Math.log(d2)-(d1+d2)*Math.log(d1*x+d2))-Math.log(x)-(lgamma(d1/2)+lgamma(d2/2)-lgamma((d1+d2)/2)));
+const fSf=(x,d1,d2)=>x<=0?1:ibeta(d2/(d2+d1*x),d2/2,d1/2);
+const nPdf=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+function nSf(z){/* P(Z>z) */const t=1/(1+0.2316419*Math.abs(z));const d=0.3989422804014327*Math.exp(-z*z/2);
+  const p=d*t*(0.31938153+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?p:1-p}
+function tCrit(df,a){let lo=0,hi=50;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(tP2(m,df)>a)lo=m;else hi=m}return (lo+hi)/2}
+function fCrit(d1,d2,a){let lo=0,hi=200;for(let i=0;i<90;i++){const m=(lo+hi)/2;if(fSf(m,d1,d2)>a)lo=m;else hi=m}return (lo+hi)/2}
+
+/* generator z ziarnem: te same wyniki przy każdym otwarciu */
+function RNG(seed){let s=seed>>>0||1;const u=()=>{s+=0x6D2B79F5;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+  let spare=null;const n=()=>{if(spare!==null){const v=spare;spare=null;return v}let a,b,r;do{a=2*u()-1;b=2*u()-1;r=a*a+b*b}while(r>=1||r===0);const m=Math.sqrt(-2*Math.log(r)/r);spare=b*m;return a*m};
+  const gam=k=>{if(k<1)return gam(k+1)*Math.pow(u(),1/k);const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{x=n();v=1+c*x}while(v<=0);v=v*v*v;const uu=u();if(uu<1-0.0331*x*x*x*x||Math.log(uu)<0.5*x*x+d*(1-v+Math.log(v)))return d*v}};
+  return {u,n,gam}}
+
+/* populacje: każda ma średnią 0 i odchylenie standardowe 1 (H0 prawdziwa, gdy grupy losujemy z tej samej) */
+const POPS={
+  normal:{name:'normalny',draw:r=>r.n()},
+  skew:{name:'lekko skośny',draw:r=>(2*r.gam(4)-8)/4},                         /* chi²(8): skośność 1 */
+  exp:{name:'silnie skośny',draw:r=>-Math.log(1-r.u())-1},                      /* wykładniczy: skośność 2 */
+  logn:{name:'skrajnie skośny',draw:r=>(Math.exp(r.n())-1.6487212707)/2.1611974158}, /* log-normalny σ=1: skośność 6,2 */
+  heavy:{name:'grube ogony',draw:r=>{const z=r.n(),c=2*r.gam(1.5);return z/Math.sqrt(c/3)/Math.sqrt(3)}}, /* t(3) */
+  unif:{name:'płaski',draw:r=>(r.u()-0.5)*3.4641016151},
+  bimod:{name:'dwumodalny',draw:r=>((r.u()<0.5?-1.5:1.5)+0.5*r.n())/1.5811388301},
+  outl:{name:'z wartościami odstającymi',draw:r=>(r.u()<0.05?5*r.n():r.n())/1.4832396974}
+};
+
+/* statystyki testowe */
+function meanVar(a){let m=0;for(const v of a)m+=v;m/=a.length;let s=0;for(const v of a)s+=(v-m)*(v-m);return [m,s/(a.length-1)]}
+function tStudent(a,b){const [m1,v1]=meanVar(a),[m2,v2]=meanVar(b),n1=a.length,n2=b.length;const sp=((n1-1)*v1+(n2-1)*v2)/(n1+n2-2);return {t:(m1-m2)/Math.sqrt(sp*(1/n1+1/n2)),df:n1+n2-2,m1,m2,s1:Math.sqrt(v1),s2:Math.sqrt(v2)}}
+function tWelch(a,b){const [m1,v1]=meanVar(a),[m2,v2]=meanVar(b),n1=a.length,n2=b.length;const q1=v1/n1,q2=v2/n2;return {t:(m1-m2)/Math.sqrt(q1+q2),df:(q1+q2)*(q1+q2)/(q1*q1/(n1-1)+q2*q2/(n2-1))}}
+function fFisher(G){const k=G.length;let N=0,gm=0;const mv=G.map(g=>{const r=meanVar(g);N+=g.length;gm+=r[0]*g.length;return r});gm/=N;
+  let ssb=0,ssw=0;G.forEach((g,i)=>{ssb+=g.length*(mv[i][0]-gm)**2;ssw+=(g.length-1)*mv[i][1]});return {F:(ssb/(k-1))/(ssw/(N-k)),d1:k-1,d2:N-k}}
+function fWelch(G){const k=G.length;const mv=G.map(meanVar);const w=G.map((g,i)=>g.length/mv[i][1]);const W=w.reduce((a,b)=>a+b,0);
+  const mw=w.reduce((s,wi,i)=>s+wi*mv[i][0],0)/W;const A=w.reduce((s,wi,i)=>s+wi*(mv[i][0]-mw)**2,0)/(k-1);
+  const L=w.reduce((s,wi,i)=>s+(1-wi/W)**2/(G[i].length-1),0);const B=1+2*(k-2)*L/(k*k-1);return {F:A/B,d1:k-1,d2:(k*k-1)/(3*L)}}
+function mannU(a,b){const all=a.map(v=>[v,0]).concat(b.map(v=>[v,1])).sort((x,y)=>x[0]-y[0]);let R1=0;all.forEach((e,i)=>{if(!e[1])R1+=i+1});
+  const n1=a.length,n2=b.length,U1=n1*n2+n1*(n1+1)/2-R1;const mu=n1*n2/2,sd=Math.sqrt(n1*n2*(n1+n2+1)/12);return {U1,U:Math.min(U1,n1*n2-U1),z:(U1-mu)/sd}}
+/* dokładny rozkład U przy H0: liczba ułożeń rang dających każdą wartość U */
+function uCounts(n1,n2){const memo=new Map();const f=(a,b)=>{const key=a+','+b;if(memo.has(key))return memo.get(key);let r;
+  if(a===0||b===0){r=[1]}else{const x=f(a-1,b),y=f(a,b-1);r=new Array(a*b+1).fill(0);x.forEach((c,u)=>r[u+b]+=c);y.forEach((c,u)=>r[u]+=c)}memo.set(key,r);return r};return f(n1,n2)}
+/* ANOVA z powtarzanym pomiarem (k pomiarów) + epsilon Greenhouse'a-Geissera z próby */
+function rmAnova(X){const n=X.length,k=X[0].length;let gm=0;const cm=new Array(k).fill(0),rm=X.map(r=>{let s=0;r.forEach((v,j)=>{s+=v;cm[j]+=v});gm+=s;return s/k});
+  gm/=n*k;cm.forEach((v,j)=>cm[j]=v/n);let ssc=0,sse=0;cm.forEach(v=>ssc+=n*(v-gm)**2);
+  X.forEach((r,i)=>r.forEach((v,j)=>{const e=v-rm[i]-cm[j]+gm;sse+=e*e}));const d1=k-1,d2=(k-1)*(n-1);
+  /* kowariancja i podwójnie scentrowana macierz -> epsilon */
+  const S=[];for(let a=0;a<k;a++){S.push([]);for(let b=0;b<k;b++){let s=0;X.forEach(r=>s+=(r[a]-cm[a])*(r[b]-cm[b]));S[a].push(s/(n-1))}}
+  const rmS=S.map(r=>r.reduce((x,y)=>x+y,0)/k),gS=rmS.reduce((x,y)=>x+y,0)/k;let tr=0,tr2=0;
+  for(let a=0;a<k;a++)for(let b=0;b<k;b++){const c=S[a][b]-rmS[a]-rmS[b]+gS;if(a===b)tr+=c;tr2+=c*c}
+  const eps=Math.min(1,Math.max(1/(k-1),tr*tr/((k-1)*tr2)));return {F:(ssc/d1)/(sse/d2),d1,d2,eps}}
+
+/* format liczb po polsku */
+const pl=(x,d=2)=>Number(x).toFixed(d).replace('.',',');
+const plp=p=>p<0.001?'< 0,001':pl(p,3);
+/* ---- dodatkowe: odwrotność rozkładu normalnego, Shapiro-Wilk, Levene, Mauchly, ANOVA ---- */
+function invNorm(p){const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-7.784894002430293e-03,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[7.784695709041462e-03,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const pl=0.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  q=p-0.5;r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+function shapiro(x){const n=x.length;if(n<3)return {W:NaN,p:NaN};const y=[...x].sort((a,b)=>a-b);const m=[];for(let i=1;i<=n;i++)m.push(invNorm((i-0.375)/(n+0.25)));
+  let mm=0;m.forEach(v=>mm+=v*v);const u=1/Math.sqrt(n);const a=new Array(n).fill(0);
+  const an=-2.706056*u**5+4.434685*u**4-2.071190*u**3-0.147981*u*u+0.221157*u+m[n-1]/Math.sqrt(mm);
+  let phi;if(n>5){const an1=-3.582633*u**5+5.682633*u**4-1.752461*u**3-0.293762*u*u+0.042981*u+m[n-2]/Math.sqrt(mm);
+    phi=(mm-2*m[n-1]**2-2*m[n-2]**2)/(1-2*an*an-2*an1*an1);for(let i=2;i<n-2;i++)a[i]=m[i]/Math.sqrt(phi);a[n-1]=an;a[0]=-an;a[n-2]=an1;a[1]=-an1}
+  else{phi=(mm-2*m[n-1]**2)/(1-2*an*an);for(let i=1;i<n-1;i++)a[i]=m[i]/Math.sqrt(phi);a[n-1]=an;a[0]=-an}
+  if(n===3){a[0]=-Math.SQRT1_2;a[1]=0;a[2]=Math.SQRT1_2}
+  let mean=0;y.forEach(v=>mean+=v);mean/=n;let ss=0,num=0;y.forEach((v,i)=>{ss+=(v-mean)**2;num+=a[i]*v});const W=Math.min(1,num*num/ss);
+  let p;if(n===3){p=Math.max(0,Math.min(1,6/Math.PI*(Math.asin(Math.sqrt(W))-Math.asin(Math.sqrt(0.75)))))}
+  else if(n<=11){const g=0.459*n-2.273,w=-Math.log(g-Math.log(1-W)),mu=0.5440-0.39978*n+0.025054*n*n-0.0006714*n**3,s=Math.exp(1.3822-0.77857*n+0.062767*n*n-0.0020322*n**3);p=nSf((w-mu)/s)}
+  else{const l=Math.log(n),w=Math.log(1-W),mu=0.0038915*l**3-0.083751*l*l-0.31082*l-1.5861,s=Math.exp(0.0030302*l*l-0.082676*l-0.4803);p=nSf((w-mu)/s)}
+  return {W,p}}
+/* ---- korelacje ---- */
+function ranks(a){const idx=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]);const r=new Array(a.length);
+  for(let i=0;i<idx.length;){let j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;const av=(i+j)/2+1;for(let k=i;k<=j;k++)r[idx[k][1]]=av;i=j+1}return r}
+function pearson(x,y){const n=x.length;let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i]}mx/=n;my/=n;let sxy=0,sxx=0,syy=0;
+  for(let i=0;i<n;i++){const a=x[i]-mx,b=y[i]-my;sxy+=a*b;sxx+=a*a;syy+=b*b}return sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):NaN}
+const spearman=(x,y)=>pearson(ranks(x),ranks(y));
+/* istotność współczynnika korelacji: t = r·√(n−2)/√(1−r²), df = n − 2 (tak liczy Jamovi) */
+function corP(r,n){if(!isFinite(r)||n<3)return NaN;if(Math.abs(r)>=1)return 0;const t=r*Math.sqrt((n-2)/(1-r*r));return tP2(Math.abs(t),n-2)}
+const corT=(r,n)=>r*Math.sqrt((n-2)/(1-r*r));
+/* para zmiennych o DOKŁADNIE zadanej korelacji w próbie */
+function exactPair(n,r,rng){const a=[],b=[];for(let i=0;i<n;i++){a.push(rng.n());b.push(rng.n())}
+  const st=v=>{let m=0;v.forEach(x=>m+=x);m/=v.length;let s=0;v.forEach(x=>s+=(x-m)**2);s=Math.sqrt(s);return v.map(x=>(x-m)/s)};
+  const z1=st(a);let z2=st(b);let d=0;for(let i=0;i<n;i++)d+=z1[i]*z2[i];z2=st(z2.map((v,i)=>v-d*z1[i]));
+  const k=Math.sqrt(Math.max(0,1-r*r));return [z1.map(v=>v*Math.sqrt(n)),z1.map((v,i)=>(r*v+k*z2[i])*Math.sqrt(n))]}
+const mi=x=>String(x).replace('-','−');
+const pls=(x,d=2)=>mi(pl(Math.abs(x)<0.5*Math.pow(10,-d)?0:x,d));
+/* opis siły związku (Cohen 1988) */
+const sila=r=>{const a=Math.abs(r);return a<0.1?'brak lub znikomy':a<0.3?'słaby':a<0.5?'umiarkowany':'silny'};
+function levene(G){const Z=G.map(g=>{const m=g.reduce((a,b)=>a+b,0)/g.length;return g.map(v=>Math.abs(v-m))});const o=fFisher(Z);return {F:o.F,d1:o.d1,d2:o.d2,p:fSf(o.F,o.d1,o.d2)}}
+
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+function el(tag,a,p,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;if(p)p.appendChild(e);return e}
+const COL={blue:'#1f78c8',red:'#e3201b',green:'#22a447',yellow:'#ffc21a',ink:'#111',grid:'#ebe8ee',soft:'#5d5a63'};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const fmtP=p=>!isFinite(p)?'–':p<0.001?'< 0,001':pl(p,3);
+const fmtPe=p=>!isFinite(p)?'–':p<0.001?'p < 0,001':'p = '+pl(p,3);
+function niceStep(span,k){const raw=span/k,m=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/m;return (f<1.5?1:f<3?2:f<7?5:10)*m}
+function range(v,pad){let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<1e-9){lo-=1;hi+=1}const st=niceStep(hi-lo,6);return {lo:Math.floor((lo-pad*(hi-lo))/st)*st,hi:Math.ceil((hi+pad*(hi-lo))/st)*st,st}}
+const ticks=(r)=>{const o=[];for(let x=r.lo;x<=r.hi+1e-9;x+=r.st)o.push(+x.toFixed(6));return o};
+const fnum=v=>mi(String(+v.toFixed(4)).replace('.',','));
+function linfit(x,y){const n=x.length;let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i]}mx/=n;my/=n;let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2}const b=sxx?sxy/sxx:0;return [my-b*mx,b,mx,my]}
+function quadR2(x,y){/* R² regresji kwadratowej */const n=x.length;let mx=0;x.forEach(v=>mx+=v);mx/=n;const u=x.map(v=>v-mx),w=u.map(v=>v*v);
+  const A=[[n,0,0],[0,0,0],[0,0,0]],b=[0,0,0];const cols=[x.map(()=>1),u,w];for(let i=0;i<3;i++){for(let j=0;j<3;j++){let s=0;for(let k=0;k<n;k++)s+=cols[i][k]*cols[j][k];A[i][j]=s}let s=0;for(let k=0;k<n;k++)s+=cols[i][k]*y[k];b[i]=s}
+  const M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<3;i++){let p=i;for(let r=i+1;r<3;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];if(Math.abs(M[i][i])<1e-12)return 0;for(let r=0;r<3;r++)if(r!==i){const f=M[r][i]/M[i][i];for(let c=i;c<4;c++)M[r][c]-=f*M[i][c]}}
+  const be=M.map((r,i)=>r[3]/r[i]);let my=0;y.forEach(v=>my+=v);my/=n;let ss=0,se=0;for(let k=0;k<n;k++){const f=be[0]+be[1]*u[k]+be[2]*w[k];se+=(y[k]-f)**2;ss+=(y[k]-my)**2}return ss?1-se/ss:0}
+function skKu(v){const n=v.length;if(n<4)return [NaN,NaN];let m=0;v.forEach(x=>m+=x);m/=n;let m2=0,m3=0,m4=0;v.forEach(x=>{const d=x-m;m2+=d*d;m3+=d**3;m4+=d**4});m2/=n;m3/=n;m4/=n;if(!m2)return [0,0];
+  const g1=m3/m2**1.5,g2=m4/(m2*m2)-3;return [Math.sqrt(n*(n-1))/(n-2)*g1,(n-1)/((n-2)*(n-3))*((n+1)*g2+6)]}
+
+
+function hist(svg,v,color,label){svg.innerHTML='';const W=440,H=200,L=12,R=W-12,T=10,B=H-36;const n=v.length;const r=range(v,0);const k=Math.max(5,Math.min(20,Math.round(Math.sqrt(n)*1.3)));const bw=(r.hi-r.lo)/k;
+  const c=new Array(k).fill(0);v.forEach(x=>{let i=Math.floor((x-r.lo)/bw);if(i>=k)i=k-1;if(i<0)i=0;c[i]++});const mx=Math.max(...c);
+  let m=0;v.forEach(x=>m+=x);m/=n;let s=0;v.forEach(x=>s+=(x-m)**2);s=Math.sqrt(s/(n-1))||1;const peak=n*bw*nPdf(0)/s;const ym=Math.max(mx,peak)*1.08;
+  const sx=x=>L+(x-r.lo)/(r.hi-r.lo)*(R-L),sy=y=>B-y/ym*(B-T);
+  c.forEach((h,i)=>{if(h)el('rect',{x:sx(r.lo+i*bw)+.5,y:sy(h),width:Math.max(1,sx(r.lo+(i+1)*bw)-sx(r.lo+i*bw)-1),height:B-sy(h),fill:color,'fill-opacity':.55,stroke:color},svg)});
+  let d='';for(let i=0;i<=200;i++){const x=r.lo+(r.hi-r.lo)*i/200;d+=(d?'L':'M')+sx(x).toFixed(1)+' '+sy(n*bw*nPdf((x-m)/s)/s).toFixed(1)}el('path',{d,fill:'none',stroke:COL.ink,'stroke-width':2.5,'stroke-dasharray':'6 5'},svg);
+  el('line',{x1:L,x2:R,y1:B,y2:B,stroke:COL.ink,'stroke-width':3},svg);
+  ticks(r).forEach(t=>el('text',{x:sx(t),y:B+20,'text-anchor':'middle','font-size':14},svg,fnum(t)));
+  el('text',{x:R,y:T+14,'text-anchor':'end','font-size':13,fill:COL.soft},svg,'– – krzywa normalna')}
+
+
+function scatter(svg,x,y,o){svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height;const L=o.L??74,R=W-16,T=o.T??16,B=H-58;
+  const rx=o.rx||range(x,.06),ry=o.ry||range(y,.06);
+  const sx=v=>L+(v-rx.lo)/(rx.hi-rx.lo)*(R-L),sy=v=>B-(v-ry.lo)/(ry.hi-ry.lo)*(B-T);
+  ticks(rx).forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:T,y2:B,stroke:COL.grid,'stroke-width':1.5},svg);el('text',{x:sx(t),y:B+24,'text-anchor':'middle','font-size':16},svg,fnum(t))});
+  ticks(ry).forEach(t=>{el('line',{x1:L,x2:R,y1:sy(t),y2:sy(t),stroke:COL.grid,'stroke-width':1.5},svg);el('text',{x:L-8,y:sy(t)+5,'text-anchor':'end','font-size':16},svg,fnum(t))});
+  el('line',{x1:L,x2:R,y1:B,y2:B,stroke:COL.ink,'stroke-width':3},svg);el('line',{x1:L,x2:L,y1:T,y2:B,stroke:COL.ink,'stroke-width':3},svg);
+  el('text',{x:(L+R)/2,y:H-10,'text-anchor':'middle','font-size':17,'font-weight':700},svg,o.xl||'');el('text',{x:16,y:(T+B)/2,'text-anchor':'middle','font-size':17,'font-weight':700,transform:`rotate(-90 16 ${(T+B)/2})`},svg,o.yl||'');
+  const cid='c'+Math.random().toString(36).slice(2);el('rect',{x:L,y:T,width:R-L,height:B-T},el('clipPath',{id:cid},el('defs',{},svg)));const g=el('g',{'clip-path':`url(#${cid})`},svg);
+  if(o.means){const [,,mx,my]=linfit(x,y);el('line',{x1:sx(mx),x2:sx(mx),y1:T,y2:B,stroke:COL.soft,'stroke-width':2,'stroke-dasharray':'6 6'},g);el('line',{x1:L,x2:R,y1:sy(my),y2:sy(my),stroke:COL.soft,'stroke-width':2,'stroke-dasharray':'6 6'},g)}
+  if(o.line&&x.length>1){const [a,b]=linfit(x,y);el('line',{x1:sx(rx.lo),x2:sx(rx.hi),y1:sy(a+b*rx.lo),y2:sy(a+b*rx.hi),stroke:o.lc||COL.blue,'stroke-width':4,opacity:.85},g)}
+  const rr=x.length>150?5:x.length>60?7:9;
+  const pts=x.map((v,i)=>el('circle',{cx:sx(v),cy:sy(y[i]),r:o.hl&&o.hl.has(i)?rr+3:rr,fill:o.hl&&o.hl.has(i)?COL.yellow:(o.c||COL.blue),'fill-opacity':.78,stroke:o.hl&&o.hl.has(i)?COL.ink:'#fff','stroke-width':o.hl&&o.hl.has(i)?2.5:1.5,class:'pt'},g));
+  return {sx,sy,ix:px=>rx.lo+(px-L)/(R-L)*(rx.hi-rx.lo),iy:py=>ry.lo+(B-py)/(B-T)*(ry.hi-ry.lo),pts,rx,ry,L,R,T,B}}
+
+/* ---- testy nieparametryczne ---- */
+function gammaP(a,x){if(x<=0)return 0;if(x<a+1){let s=1/a,t=s;for(let n=1;n<300;n++){t*=x/(a+n);s+=t;if(t<s*1e-15)break}return s*Math.exp(-x+a*Math.log(x)-lgamma(a))}
+  let b=x+1-a,c=1e300,d=1/b,h=d;for(let i=1;i<300;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break}
+  return 1-Math.exp(-x+a*Math.log(x)-lgamma(a))*h}
+const chiSf=(x,df)=>1-gammaP(df/2,x/2);
+const chiPdf=(x,df)=>x<=0?0:Math.exp((df/2-1)*Math.log(x)-x/2-(df/2)*Math.log(2)-lgamma(df/2));
+function chiCrit(df,a){let lo=0,hi=200;for(let i=0;i<90;i++){const m=(lo+hi)/2;if(chiSf(m,df)>a)lo=m;else hi=m}return (lo+hi)/2}
+function rankAll(v){const idx=v.map((x,i)=>[x,i]).sort((a,b)=>a[0]-b[0]);const r=new Array(v.length);const ties=[];let i=0;
+  while(i<idx.length){let j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;const av=(i+j)/2+1;for(let k=i;k<=j;k++)r[idx[k][1]]=av;if(j>i)ties.push(j-i+1);i=j+1}return {r,ties}}
+function kruskal(G){const all=[].concat(...G);const N=all.length;const {r,ties}=rankAll(all);let off=0,S=0;const mr=[];
+  G.forEach(g=>{let s=0;for(let i=0;i<g.length;i++)s+=r[off+i];off+=g.length;S+=s*s/g.length;mr.push(s/g.length)});
+  let H=12/(N*(N+1))*S-3*(N+1);const T=ties.reduce((a,t)=>a+t*t*t-t,0);if(T)H/=1-T/(N*N*N-N);
+  const df=G.length-1;return {H,df,p:chiSf(H,df),eps2:H/(N-1),meanRanks:mr,N}}
+function friedman(X){const n=X.length,k=X[0].length;const R=new Array(k).fill(0);let T=0;
+  X.forEach(row=>{const o=rankAll(row);o.r.forEach((v,j)=>R[j]+=v);o.ties.forEach(t=>T+=t*t*t-t)});
+  let Q=12/(n*k*(k+1))*R.reduce((a,b)=>a+b*b,0)-3*n*(k+1);Q/=1-T/(n*k*(k*k-1));
+  return {Q,df:k-1,p:chiSf(Q,k-1),meanRanks:R.map(v=>v/n),W:Q/(n*(k-1))}}
+function wilcoxonSR(a,b){const d=a.map((v,i)=>v-b[i]).filter(v=>v!==0);const n=d.length;const {r,ties}=rankAll(d.map(Math.abs));
+  let Wp=0;d.forEach((v,i)=>{if(v>0)Wp+=r[i]});const mu=n*(n+1)/4;let s2=n*(n+1)*(2*n+1)/24-ties.reduce((a,t)=>a+t*t*t-t,0)/48;
+  const z=(Wp-mu)/Math.sqrt(s2);const rrb=(Wp-(n*(n+1)/2-Wp))/(n*(n+1)/2);return {W:Wp,z,p:2*nSf(Math.abs(z)),n,rrb}}
+function mannW(a,b){const all=a.concat(b);const {r,ties}=rankAll(all);let R1=0;for(let i=0;i<a.length;i++)R1+=r[i];const n1=a.length,n2=b.length,N=n1+n2;
+  const U1=R1-n1*(n1+1)/2;const T=ties.reduce((s,t)=>s+t*t*t-t,0);const sd=Math.sqrt(n1*n2/12*((N+1)-T/(N*(N-1))));const z=(U1-n1*n2/2)/sd;
+  return {U:Math.min(U1,n1*n2-U1),U1,z,p:2*nSf(Math.abs(z)),rrb:1-2*U1/(n1*n2),R1,R2:N*(N+1)/2-R1}}
+function mauchly(X){const n=X.length,k=X[0].length;const cm=new Array(k).fill(0);X.forEach(r=>r.forEach((v,j)=>cm[j]+=v/n));
+  const S=[];for(let a=0;a<k;a++){S.push([]);for(let b=0;b<k;b++){let s=0;X.forEach(r=>s+=(r[a]-cm[a])*(r[b]-cm[b]));S[a].push(s/(n-1))}}
+  /* kontrasty ortonormalne (Helmert) */
+  const p=k-1;const Cn=[];for(let i=1;i<=p;i++){const c=new Array(k).fill(0);for(let j=0;j<i;j++)c[j]=1;c[i]=-i;const nr=Math.sqrt(i*(i+1));Cn.push(c.map(v=>v/nr))}
+  const M=Cn.map(a=>Cn.map(b=>{let s=0;for(let x=0;x<k;x++)for(let y=0;y<k;y++)s+=a[x]*S[x][y]*b[y];return s}));
+  const det=m=>{const A=m.map(r=>r.slice());let d=1;const N=A.length;for(let i=0;i<N;i++){let piv=i;for(let r=i+1;r<N;r++)if(Math.abs(A[r][i])>Math.abs(A[piv][i]))piv=r;if(Math.abs(A[piv][i])<1e-300)return 0;if(piv!==i){[A[i],A[piv]]=[A[piv],A[i]];d=-d}d*=A[i][i];for(let r=i+1;r<N;r++){const f=A[r][i]/A[i][i];for(let c=i;c<N;c++)A[r][c]-=f*A[i][c]}}return d};
+  let tr=0;for(let i=0;i<p;i++)tr+=M[i][i];const W=det(M)/Math.pow(tr/p,p);
+  const f=1-(2*p*p+p+2)/(6*p*(n-1));const chi=-(n-1)*f*Math.log(W);const df=p*(p+1)/2-1;return {W,chi,df,p:df>0?chiSf(chi,df):1}}
+
+/* ---------- generowanie danych ---------- */
+function stdz(v){const n=v.length;let m=0;v.forEach(x=>m+=x);m/=n;let s=0;v.forEach(x=>s+=(x-m)**2);s=Math.sqrt(s/(n-1))||1;return v.map(x=>(x-m)/s)}
+const skf=(z,sk)=>sk>0?Math.exp(1.3*sk*z):z;
+function drawZ(n,rng,sk){const v=[];for(let i=0;i<n;i++)v.push(skf(rng.n(),sk));return stdz(v)}
+const meanSd=v=>{const n=v.length;let m=0;v.forEach(x=>m+=x);m/=n;let s=0;v.forEach(x=>s+=(x-m)**2);return [m,Math.sqrt(s/(n-1))]};
+function toOrd(G,P){const gm=(P.m[0]+P.m[1]+P.m[2])/3,sp=(P.s[0]+P.s[1]+P.s[2])/3;return G.map(g=>g.map(v=>Math.max(1,Math.min(5,Math.round((v-gm)/sp+3)))))}
+function genBet(P){const rng=RNG(1000*P.seed+P.n[0]*7+P.n[1]*3+P.n[2]);const G=[0,1,2].map(g=>drawZ(P.n[g],rng,P.sk).map(z=>P.m[g]+P.s[g]*z));
+  for(let i=0;i<P.out&&i<G[0].length;i++)G[0][G[0].length-1-i]=P.m[0]+P.s[0]*(4.5+0.4*i);return P.ord?toOrd(G,P):G}
+function genWit(P){const rng=RNG(1000*P.seed+P.N*11);const u=[];for(let i=0;i<P.N;i++)u.push(rng.n());const r=Math.min(.97,P.r);
+  const cols=[0,1,2].map(j=>{const v=u.map(x=>Math.sqrt(r)*x+Math.sqrt(1-r)*rng.n());return stdz(v.map(x=>skf(x,P.sk))).map(z=>P.m[j]+P.s[j]*z)});
+  for(let i=0;i<P.out&&i<P.N;i++)cols[0][i]=P.m[0]+P.s[0]*(4.5+0.4*i);
+  const C=P.ord?toOrd(cols,P):cols;return C}
+const rowsOf=C=>C[0].map((_,i)=>[C[0][i],C[1][i],C[2][i]]);
+
+/* ---------- analizy ---------- */
+function swp(v){if(v.length<3||v.length>5000)return NaN;const [,s]=meanSd(v);return s>0?shapiro(v).p:0}
+const outCount=v=>{const [m,s]=meanSd(v);return s>0?v.filter(x=>Math.abs(x-m)/s>3).length:0};
+const eta=(F,d1,d2)=>F*d1/(F*d1+d2);
+function anBet(G){const f=fFisher(G),w=fWelch(G),k=kruskal(G),L=levene(G);
+  return {type:'bet',F:f.F,d1:f.d1,d2:f.d2,p:fSf(f.F,f.d1,f.d2),eta:eta(f.F,f.d1,f.d2),wF:w.F,wd2:w.d2,wp:fSf(w.F,w.d1,w.d2),H:k.H,kp:k.p,eps2:k.eps2,mr:k.meanRanks,lev:L,
+    sw:G.map(swp),out:G.map(outCount),n:G.map(g=>g.length),ms:G.map(meanSd)}}
+function anWit(C){const X=rowsOf(C);const a=rmAnova(X),m=mauchly(X),fr=friedman(X);const p=fSf(a.F,a.d1,a.d2);
+  return {type:'wit',F:a.F,d1:a.d1,d2:a.d2,p,eta:eta(a.F,a.d1,a.d2),eps:a.eps,gp:fSf(a.F,a.d1*a.eps,a.d2*a.eps),mau:m,H:fr.Q,kp:fr.p,mr:fr.meanRanks,
+    sw:C.map(swp),out:C.map(outCount),n:[X.length,X.length,X.length],N:X.length,ms:C.map(meanSd)}}
+const effLab=e=>e<0.01?'znikomy':e<0.06?'mały':e<0.14?'średni':'duży';
+const dfs=v=>pl(v,Math.abs(v-Math.round(v))>1e-9?2:0);
+const pp=p=>p<0.001?'< 0,001':'= '+pl(p,3);
+
+/* ---------- wykresy ---------- */
+const GC=[COL.blue,COL.red,COL.green];
+function dotPlot(svg,groups,o={}){svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height;const L=120,R=W-18,T=14,B=H-58;
+  const all=groups.flatMap(g=>g.v);const rx=range(all,.05);const sx=v=>L+(v-rx.lo)/(rx.hi-rx.lo)*(R-L);
+  ticks(rx).forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:T,y2:B,stroke:COL.grid,'stroke-width':1.5},svg);el('text',{x:sx(t),y:B+24,'text-anchor':'middle','font-size':16},svg,fnum(t))});
+  el('line',{x1:L,x2:R,y1:B,y2:B,stroke:COL.ink,'stroke-width':3},svg);el('text',{x:(L+R)/2,y:H-10,'text-anchor':'middle','font-size':17,'font-weight':700},svg,o.xl||'');
+  const band=(B-T)/groups.length;const rng=RNG(7);
+  groups.forEach((g,gi)=>{const y=T+band*(gi+.5);const [m,s]=meanSd(g.v);
+    el('rect',{x:sx(Math.max(rx.lo,m-s)),y:y-band*.36,width:Math.max(0,sx(Math.min(rx.hi,m+s))-sx(Math.max(rx.lo,m-s))),height:band*.72,fill:g.c,opacity:.12},svg);
+    const rr=g.v.length>150?3.5:g.v.length>60?5:7;g.v.forEach(v=>el('circle',{cx:sx(v),cy:y+(rng.u()-.5)*band*.6,r:rr,fill:g.c,'fill-opacity':.7,stroke:'#fff','stroke-width':1},svg));
+    el('line',{x1:sx(m),x2:sx(m),y1:y-band*.42,y2:y+band*.42,stroke:COL.ink,'stroke-width':4},svg);
+    el('text',{x:10,y:y-4,'font-size':16,'font-weight':700,style:'fill:'+g.c},svg,g.name.length>12?g.name.slice(0,12)+'…':g.name);
+    el('text',{x:10,y:y+16,'font-size':13,style:'fill:'+COL.soft},svg,'M = '+pl(m,1)+'; n = '+g.v.length)})}
+function linesPlot(svg,C,names,o={}){svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height;const L=70,R=W-30,T=14,B=H-50;
+  const ry=range(C.flat(),.05);const sy=v=>B-(v-ry.lo)/(ry.hi-ry.lo)*(B-T);const xs=[L+80,(L+R)/2,R-80];
+  ticks(ry).forEach(t=>{el('line',{x1:L,x2:R,y1:sy(t),y2:sy(t),stroke:COL.grid,'stroke-width':1.5},svg);el('text',{x:L-8,y:sy(t)+5,'text-anchor':'end','font-size':15},svg,fnum(t))});
+  const n=C[0].length,op=n>80?.2:n>30?.4:.7;
+  for(let i=0;i<n;i++)el('polyline',{points:xs.map((x,j)=>x+','+sy(C[j][i])).join(' '),fill:'none',stroke:'#8a8792','stroke-width':n>80?1:2,opacity:op},svg);
+  C.forEach((c,j)=>{if(n<=80)c.forEach(v=>el('circle',{cx:xs[j],cy:sy(v),r:5,fill:GC[j]},svg));el('text',{x:xs[j],y:H-16,'text-anchor':'middle','font-size':17,'font-weight':700,style:'fill:'+GC[j]},svg,names[j])});
+  const ms=C.map(c=>meanSd(c)[0]);el('polyline',{points:xs.map((x,j)=>x+','+sy(ms[j])).join(' '),fill:'none',stroke:COL.ink,'stroke-width':6},svg);
+  el('line',{x1:L,x2:R,y1:B,y2:B,stroke:COL.ink,'stroke-width':3},svg)}
+function distPlot(svg,f,x1,obs,crit,lab){svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height;const L=16,R=W-16,T=40,B=H-50;
+  let ym=0;for(let i=1;i<=200;i++){const y=f(x1*i/200);if(isFinite(y))ym=Math.max(ym,Math.min(y,3))}ym*=1.08;
+  const sx=x=>L+x/x1*(R-L),sy=y=>B-Math.min(y,ym)/ym*(B-T);const ov=Math.min(obs,x1*.985);
+  let d=`M${sx(ov)} ${B}`;for(let i=0;i<=80;i++){const x=ov+(x1-ov)*i/80;d+=`L${sx(x).toFixed(1)} ${sy(f(x)).toFixed(1)}`}d+=`L${sx(x1)} ${B}Z`;el('path',{d,fill:'#ffb3ad'},svg);
+  d='';for(let i=1;i<=240;i++){const x=x1*i/240;const y=f(x);if(!isFinite(y))continue;d+=(d?'L':'M')+sx(x).toFixed(1)+' '+sy(y).toFixed(1)}el('path',{d,fill:'none',stroke:COL.blue,'stroke-width':4},svg);
+  if(crit<x1)el('line',{x1:sx(crit),x2:sx(crit),y1:T,y2:B,stroke:'#888','stroke-width':2.5,'stroke-dasharray':'8 6'},svg);
+  el('line',{x1:sx(ov),x2:sx(ov),y1:T-14,y2:B,stroke:COL.red,'stroke-width':5},svg);
+  const right=ov>x1*.6;el('text',{x:sx(ov)+(right?-8:8),y:T-18,'text-anchor':right?'end':'start','font-size':18,'font-weight':700,style:'fill:'+COL.red},svg,lab+(obs>x1*.985?' →':''));
+  const st=x1<=8?1:x1<=16?2:5;for(let k=0;k<=x1+1e-9;k+=st)el('text',{x:sx(k),y:B+22,'text-anchor':'middle','font-size':15},svg,String(k));
+  el('line',{x1:L,x2:R,y1:B,y2:B,stroke:COL.ink,'stroke-width':3},svg)}
+
+/* ---------- stan i przykłady ---------- */
+const S={type:'bet',seed:1,sk:0,out:0,ord:false,names:['grupa 1','grupa 2','grupa 3'],ny:'wynik',m:[48,52,56],s:[8,8,8],n:[30,30,30],N:30,r:0.6};
+const PRE=[
+ {name:'Trzy kierunki studiów: samoocena',type:'bet',set:{m:[27,29,31],s:[5,5,5],n:[40,40,40],sk:0,out:0,ord:false},names:['psychologia','prawo','informatyka'],ny:'samoocena (RSES)'},
+ {name:'Trzy terapie: nierówne wariancje',type:'bet',set:{m:[40,44,46],s:[14,6,6],n:[12,30,45],sk:0,out:0,ord:false},names:['terapia A','terapia B','kontrola'],ny:'lęk (STAI)'},
+ {name:'Ból na skali 1–5 w trzech szpitalach',type:'bet',set:{m:[50,55,60],s:[10,10,10],n:[25,25,25],sk:0,out:0,ord:true},names:['szpital A','szpital B','szpital C'],ny:'ból (1–5)'},
+ {name:'Dochód z wynikami odstającymi',type:'bet',set:{m:[40,46,52],s:[10,10,10],n:[20,20,20],sk:0.4,out:2,ord:false},names:['wieś','miasto','metropolia'],ny:'dochód (tys. zł)'},
+ {name:'Małe grupy, skośny czas reakcji',type:'bet',set:{m:[400,450,520],s:[80,90,100],n:[8,8,8],sk:1,out:0,ord:false},names:['placebo','kofeina','tauryna'],ny:'czas reakcji (ms)'},
+ {name:'Nastrój rano, w południe, wieczorem',type:'wit',set:{m:[20,23,24],s:[6,6,6],N:30,r:0.6,sk:0,out:0,ord:false},names:['rano','południe','wieczór'],ny:'nastrój'},
+ {name:'Interwencja: rosnące rozproszenie',type:'wit',set:{m:[50,46,40],s:[6,9,15],N:25,r:0.6,sk:0,out:0,ord:false},names:['przed','po 1 mies.','po 6 mies.'],ny:'stres (PSS-10)'},
+ {name:'Ocena trzech reklam (1–5)',type:'wit',set:{m:[50,54,58],s:[10,10,10],N:20,r:0.4,sk:0,out:0,ord:true},names:['reklama A','reklama B','reklama C'],ny:'ocena (1–5)'}];
+const TYPES=[['bet','3 niezależne grupy'],['wit','3 pomiary tych samych osób']];
+const SL={m:['sM1','sM2','sM3'],s:['sS1','sS2','sS3'],n:['sN1','sN2','sN3']};
+TYPES.forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.k=k;b.textContent=l;b.onclick=()=>{if(S.type===k)return;S.type=k;
+  S.names=k==='bet'?['grupa 1','grupa 2','grupa 3']:['pomiar 1','pomiar 2','pomiar 3'];S.ny='wynik';[...$('presets').children].forEach(x=>x.classList.remove('sel'));syncUI();render()};$('types').appendChild(b)});
+[['q','ilościowa'],['o','porządkowa (1–5)']].forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.k=k;b.textContent=l;b.onclick=()=>{S.ord=k==='o';syncUI();render()};$('scale').appendChild(b)});
+PRE.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=p.name;b.onclick=()=>applyPre(i);$('presets').appendChild(b)});
+function applyPre(i){const P=PRE[i];S.type=P.type;Object.assign(S,JSON.parse(JSON.stringify(P.set)));S.names=P.names.slice();S.ny=P.ny;S.seed=1;
+  const mx=Math.max(...S.m)*1.6;['sM1','sM2','sM3'].forEach(id=>$(id).max=Math.max(100,Math.ceil(mx/10)*10));['sS1','sS2','sS3'].forEach(id=>$(id).max=Math.max(30,Math.ceil(Math.max(...S.s)*1.8/10)*10));
+  syncUI();[...$('presets').children].forEach((b,j)=>b.classList.toggle('sel',j===i));render()}
+function syncUI(){const bet=S.type==='bet';[...$('types').children].forEach(b=>b.classList.toggle('sel',b.dataset.k===S.type));
+  [...$('scale').children].forEach(b=>b.classList.toggle('sel',(b.dataset.k==='o')===S.ord));
+  $('gBet').classList.toggle('on',bet);$('gWit').classList.toggle('on',!bet);
+  const w=bet?'grupy':'pomiaru';[1,2,3].forEach(i=>{$('lM'+i).textContent=`Średnia ${w} ${i}`;$('lS'+i).textContent=`SD ${w} ${i}`;$('nl'+i).firstChild.textContent=(bet?'Grupa ':'Pomiar ')+i;$('name'+i).value=S.names[i-1]});
+  $('sOut').previousElementSibling.firstChild.textContent=bet?'Wyniki odstające w grupie 1 ':'Wyniki odstające w pomiarze 1 ';
+  $('nameY').value=S.ny;S.m.forEach((v,i)=>$(SL.m[i]).value=v);S.s.forEach((v,i)=>$(SL.s[i]).value=v);S.n.forEach((v,i)=>$(SL.n[i]).value=v);
+  $('sN').value=S.N;$('sR').value=S.r;$('sSk').value=S.sk;$('sOut').value=S.out;outs()}
+function outs(){S.m.forEach((v,i)=>$('oM'+(i+1)).textContent=pl(v,1));S.s.forEach((v,i)=>$('oS'+(i+1)).textContent=pl(v,1));S.n.forEach((v,i)=>$('oN'+(i+1)).textContent=v);
+  $('oN').textContent=S.N;$('oR').textContent=pl(S.r,2);$('oSk').textContent=pl(S.sk,2);$('oOut').textContent=S.out}
+const unsel=()=>[...$('presets').children].forEach(b=>b.classList.remove('sel'));
+for(const k of ['m','s','n'])SL[k].forEach((id,i)=>$(id).addEventListener('input',e=>{S[k][i]=+e.target.value;outs();unsel();render()}));
+[['sN','N'],['sR','r'],['sSk','sk'],['sOut','out']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=+e.target.value;outs();unsel();render()}));
+$('reseed').onclick=()=>{S.seed++;render()};
+[1,2,3].forEach(i=>$('name'+i).oninput=e=>{S.names[i-1]=e.target.value||('grupa '+i);render()});$('nameY').oninput=e=>{S.ny=e.target.value||'wynik';render()};
+
+/* ---------- decyzja ---------- */
+function decide(A){const bet=A.type==='bet';const nonN=A.sw.some(p=>p<.05),small=Math.min(...A.n)<30,out=A.out.reduce((a,b)=>a+b,0);
+  if(S.ord)return {pick:3,why:`<b>Odczytaj test ${bet?'Kruskala-Wallisa':'Friedmana'}.</b> Zmienna zależna jest porządkowa (1–5), więc średnia nie ma sensu. To najważniejszy powód, żeby wybrać test nieparametryczny.`};
+  if(out>0)return {pick:3,why:`<b>Najpierw sprawdź wyniki odstające</b> (${out} ${out===1?'wynik':'wyniki'} dalej niż 3 SD od średniej). Jeśli to błąd we wpisywaniu danych, popraw go. Jeśli nie ma uzasadnienia, żeby je usunąć, <b>odczytaj test ${bet?'Kruskala-Wallisa':'Friedmana'}</b>.`};
+  if(nonN&&small)return {pick:3,why:`<b>Odczytaj test ${bet?'Kruskala-Wallisa':'Friedmana'}.</b> Rozkład w co najmniej ${bet?'jednej grupie':'jednym pomiarze'} odbiega od normalnego, a ${bet?'grupy są małe':'próba jest mała'} (poniżej 30 osób).`};
+  if(bet&&A.lev.p<.05)return {pick:2,why:`<b>Odczytaj ANOVA Welcha.</b> Test Levene'a jest istotny, więc wariancje się różnią. To <b>nie jest</b> powód do testu nieparametrycznego: Welch nadal porównuje średnie.`+(Math.max(...A.n)/Math.min(...A.n)>1.5?' Przy nierównych grupach to szczególnie ważne.':'')};
+  if(!bet&&A.mau.p<.05)return {pick:2,why:`<b>Odczytaj wynik z poprawką Greenhouse'a-Geissera.</b> Test Mauchly'ego jest istotny, więc sferyczność jest naruszona. To nadal test parametryczny.`};
+  return {pick:1,why:`<b>Odczytaj klasyczną ${bet?'ANOVA (F Fishera)':'ANOVA z powtarzanym pomiarem'}.</b> `+(nonN?'Rozkład nie jest idealnie normalny, ale przy 30 i więcej osobach analiza wariancji jest na to odporna. ':'Rozkłady są zbliżone do normalnego. ')+(bet?'Wariancje są podobne.':'Sferyczność jest zachowana.')+' Ten test ma największą moc.'}}
+
+/* ---------- główne obliczenia ---------- */
+let A=null,D=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function pill(ok,t,warn){return `<span class="pill ${ok?'g':warn?'y':'r'}">${t}</span>`}
+const swTxt=p=>!isFinite(p)?'–':(p<.05?pill(false,'naruszona'):pill(true,'OK'))+'<br><small style="font-family:var(--f-body);font-size:.75rem">SW p '+pp(p)+'</small>';
+function render(){const bet=S.type==='bet';let G;
+  if(bet){G=genBet({m:S.m,s:S.s,n:S.n,sk:S.sk,out:S.out,ord:S.ord,seed:S.seed});A=anBet(G)}else{G=genWit({m:S.m,s:S.s,N:S.N,r:S.r,sk:S.sk,out:S.out,ord:S.ord,seed:S.seed});A=anWit(G)}
+  D=decide(A);
+  $('g1t').textContent=bet?'ANOVA (F Fishera)':'ANOVA z powtarzanym pomiarem';$('g2t').textContent=bet?'ANOVA Welcha':'Poprawka Greenhouse\'a-Geissera';$('g3t').textContent=bet?'Kruskal-Wallis':'Friedman';
+  $('k1').textContent=`F(${A.d1}, ${A.d2})`;$('v1').textContent=pl(A.F,2);$('p1').textContent=fmtP(A.p);$('e1k').textContent=bet?'η²':'η²p';$('e1').innerHTML=pl(A.eta,2)+'<br><small style="font-family:var(--f-body);font-size:.75rem">efekt '+effLab(A.eta)+'</small>';
+  if(bet){$('k2').textContent=`F(${A.d1}; ${pl(A.wd2,2)})`;$('v2').textContent=pl(A.wF,2);$('p2').textContent=fmtP(A.wp);$('e2k').textContent='df2 Welcha';$('e2').textContent=pl(A.wd2,2)}
+  else{$('k2').textContent=`F(${pl(A.d1*A.eps,2)}; ${pl(A.d2*A.eps,2)})`;$('v2').textContent=pl(A.F,2);$('p2').textContent=fmtP(A.gp);$('e2k').textContent='ε Greenhouse\'a-Geissera';$('e2').textContent=pl(A.eps,2)}
+  $('k3').textContent='χ²(2)';$('v3').textContent=pl(A.H,2);$('p3').textContent=fmtP(A.kp);
+  if(bet){$('e3k').textContent='ε²';$('e3').innerHTML=pl(A.eps2,2)+'<br><small style="font-family:var(--f-body);font-size:.75rem">efekt '+effLab(A.eps2)+'</small>'}
+  else{$('e3k').textContent='średnie rangi';$('e3').textContent=A.mr.map(v=>pl(v,2)).join('; ')}
+  [1,2,3].forEach(i=>$('g'+i).classList.toggle('pick',D.pick===i));
+  /* założenia */
+  let at=A.sw.map((p,i)=>`<div class="tile"><span class="k">normalność: ${esc(S.names[i])}</span><span class="v small">${swTxt(p)}</span></div>`).join('');
+  if(bet)at+=`<div class="tile"><span class="k">równość wariancji (Levene)</span><span class="v small">${A.lev.p<.05?pill(false,'naruszona'):pill(true,'OK')}<br><small style="font-family:var(--f-body);font-size:.75rem">F = ${pl(A.lev.F,2)}; p ${pp(A.lev.p)}</small></span></div>`;
+  else at+=`<div class="tile"><span class="k">sferyczność (Mauchly)</span><span class="v small">${A.mau.p<.05?pill(false,'naruszona'):pill(true,'OK')}<br><small style="font-family:var(--f-body);font-size:.75rem">W = ${pl(A.mau.W,2)}; p ${pp(A.mau.p)}</small></span></div>`;
+  const oc=A.out.reduce((a,b)=>a+b,0);at+=`<div class="tile"><span class="k">wyniki odstające (&gt; 3 SD)</span><span class="v small">${oc?pill(false,oc+' '+(oc===1?'wynik':'wyniki'),true):pill(true,'brak')}</span></div>`;
+  at+=`<div class="tile"><span class="k">skala</span><span class="v small">${S.ord?pill(false,'porządkowa'):pill(true,'ilościowa')}<br><small style="font-family:var(--f-body);font-size:.75rem">${bet?'n = '+A.n.join(', '):'n = '+A.N}</small></span></div>`;
+  $('aTiles').innerHTML=at;$('rec').className='rec '+(D.pick===3?'s':D.pick===2?'':'p');$('rec').innerHTML=D.why;
+  /* wykresy */
+  if(bet){dotPlot($('dots'),G.map((v,i)=>({v,c:GC[i],name:S.names[i]})),{xl:S.ny});$('c1h').textContent='Wyniki osób w grupach';$('c1t').textContent='Kreska = średnia, jasny pas = średnia ± 1 SD.'}
+  else{linesPlot($('dots'),G,S.names);$('c1h').textContent='Wyniki tych samych osób';$('c1t').textContent='Każda szara linia to jedna osoba, gruba czarna łączy średnie.'}
+  if(D.pick===3){distPlot($('dist'),x=>chiPdf(x,2),Math.max(12,Math.ceil(A.H/4)*4+4>40?40:Math.max(12,Math.ceil(A.H*1.15))),A.H,chiCrit(2,.05),'χ² = '+pl(A.H,2));$('c2h').textContent='Rozkład χ²(2)';$('c2t').textContent='Krzywa: wyniki χ², gdyby różnic w populacji nie było. Różowe pole to wartość p.'}
+  else{const d1=D.pick===2?(bet?A.d1:A.d1*A.eps):A.d1,d2=D.pick===2?(bet?A.wd2:A.d2*A.eps):A.d2,F=D.pick===2&&bet?A.wF:A.F;
+    distPlot($('dist'),x=>fPdf(x,d1,d2),Math.min(40,Math.max(8,Math.ceil(F*1.2))),F,fCrit(d1,d2,.05),'F = '+pl(F,2));$('c2h').textContent=`Rozkład F(${dfs(d1)}; ${dfs(d2)})`;$('c2t').textContent='Krzywa: wyniki F, gdyby różnic w populacji nie było. Różowe pole to wartość p.'}
+  G.forEach((v,i)=>{hist($('h'+(i+1)),v,GC[i]);$('h'+(i+1)+'h').textContent='Rozkład: '+S.names[i]});
+  describe()}
+function describe(){const bet=A.type==='bet';const MS=i=>`(<i>M</i> = ${pl(A.ms[i][0],2)}; <i>SD</i> = ${pl(A.ms[i][1],2)})`;let txt,apa;
+  const hi=A.ms.map(x=>x[0]).indexOf(Math.max(...A.ms.map(x=>x[0]))),lo=A.ms.map(x=>x[0]).indexOf(Math.min(...A.ms.map(x=>x[0])));
+  const hr=A.mr.indexOf(Math.max(...A.mr)),lr=A.mr.indexOf(Math.min(...A.mr));
+  if(D.pick===1){const sig=A.p<.05;apa=`<i>F</i>(${A.d1}, ${A.d2}) = ${pl(A.F,2)}; <i>p</i> ${pp(A.p)}; η${bet?'':'<sub>p</sub>'}² = ${pl(A.eta,2)}`;
+    txt=`Przeprowadzono ${bet?'jednoczynnikową analizę wariancji':'analizę wariancji z powtarzanym pomiarem'}. `+(sig?`Wyniki w zmiennej <b>${esc(S.ny)}</b> różniły się istotnie. Najwyższe wyniki uzyskano w ${bet?'grupie':'pomiarze'} <b>${esc(S.names[hi])}</b> ${MS(hi)}, a najniższe w ${bet?'grupie':'pomiarze'} <b>${esc(S.names[lo])}</b> ${MS(lo)}. Efekt był ${effLab(A.eta)}. Następny krok: porównania parami.`:`Wyniki w zmiennej <b>${esc(S.ny)}</b> nie różniły się istotnie.`)}
+  else if(D.pick===2){if(bet){const sig=A.wp<.05;apa=`<i>F</i>(${A.d1}; ${pl(A.wd2,2)}) = ${pl(A.wF,2)}; <i>p</i> ${pp(A.wp)}`;
+      txt=`Test Levene'a był istotny (<i>F</i>(${A.lev.d1}, ${A.lev.d2}) = ${pl(A.lev.F,2)}; <i>p</i> ${pp(A.lev.p)}), dlatego zastosowano analizę wariancji Welcha. `+(sig?`Grupy różniły się istotnie w zmiennej <b>${esc(S.ny)}</b>. Najwyższe wyniki uzyskała grupa <b>${esc(S.names[hi])}</b> ${MS(hi)}, a najniższe grupa <b>${esc(S.names[lo])}</b> ${MS(lo)}. Porównania parami: Games-Howell.`:`Grupy nie różniły się istotnie w zmiennej <b>${esc(S.ny)}</b>.`)}
+    else{const sig=A.gp<.05;apa=`<i>F</i>(${pl(A.d1*A.eps,2)}; ${pl(A.d2*A.eps,2)}) = ${pl(A.F,2)}; <i>p</i> ${pp(A.gp)}; η<sub>p</sub>² = ${pl(A.eta,2)}`;
+      txt=`Test Mauchly'ego był istotny (<i>W</i> = ${pl(A.mau.W,2)}; <i>p</i> ${pp(A.mau.p)}), dlatego zastosowano poprawkę Greenhouse'a-Geissera (ε = ${pl(A.eps,2)}). `+(sig?`Wyniki w zmiennej <b>${esc(S.ny)}</b> zmieniały się istotnie między pomiarami: najwyżej w pomiarze <b>${esc(S.names[hi])}</b> ${MS(hi)}, najniżej w pomiarze <b>${esc(S.names[lo])}</b> ${MS(lo)}.`:`Wyniki w zmiennej <b>${esc(S.ny)}</b> nie różniły się istotnie między pomiarami.`)}}
+  else{const sig=A.kp<.05;
+    if(bet){apa=`χ²(2) = ${pl(A.H,2)}; <i>p</i> ${pp(A.kp)}; ε² = ${pl(A.eps2,2)}`;txt=`Przeprowadzono test Kruskala-Wallisa. `+(sig?`Grupy różniły się istotnie w zmiennej <b>${esc(S.ny)}</b>. Najwyższą średnią rangę miała grupa <b>${esc(S.names[hr])}</b>, a najniższą grupa <b>${esc(S.names[lr])}</b>. Efekt był ${effLab(A.eps2)}. Następny krok: porównania parami DSCF.`:`Grupy nie różniły się istotnie w zmiennej <b>${esc(S.ny)}</b>.`)}
+    else{apa=`χ²(2) = ${pl(A.H,2)}; <i>p</i> ${pp(A.kp)}`;txt=`Przeprowadzono test Friedmana. `+(sig?`Wyniki w zmiennej <b>${esc(S.ny)}</b> różniły się istotnie między pomiarami. Najwyższą średnią rangę miał pomiar <b>${esc(S.names[hr])}</b>, a najniższą pomiar <b>${esc(S.names[lr])}</b>. Następny krok: porównania parami Durbina-Conovera.`:`Wyniki w zmiennej <b>${esc(S.ny)}</b> nie różniły się istotnie między pomiarami.`)}}
+  apa=apa.replace(/p<\/i> = /,'p</i> = ').replace(/p<\/i> < /,'p</i> &lt; ');$('desc').innerHTML=txt;$('apa').innerHTML=apa}
+$('copy').onclick=()=>{try{navigator.clipboard.writeText($('apa').textContent);$('copy').textContent='Skopiowano';setTimeout(()=>$('copy').textContent='Kopiuj',1200)}catch(e){}};
+
+/* ---------- zadania: jedno po drugim ---------- */
+const bP=(m,s,n,extra)=>Object.assign({m,s,n,sk:0,out:0,ord:false,seed:3},extra||{});
+const TASKS=[
+ {t:'Trzy grupy po 30 osób. Zwiększ SD grupy 1 tak, żeby test Levene\'a był <b>istotny</b>.',hint:'Przesuń suwak mocno w prawo: grupa 1 musi być dużo bardziej rozstrzelona niż pozostałe.',sl:{lab:'SD grupy 1 (pozostałe mają SD = 8)',min:6,max:24,step:0.5,v:8,fmt:v=>pl(v,1)},
+  gen:v=>({type:'bet',P:bP([50,52,55],[v,8,8],[30,30,30])}),ok:a=>a.lev.p<.05,learn:'Levene istotny → odczytujemy <b>ANOVA Welcha</b>, a nie test nieparametryczny.'},
+ {t:'Grupa 1 ma tylko 8 osób, pozostałe po 40. Zwiększ SD małej grupy, aż <b>F Fishera będzie istotny, a F Welcha nie</b>.',hint:'Gdy mała grupa jest bardzo rozstrzelona, klasyczny test F zaczyna „widzieć” różnice, których nie ma.',sl:{lab:'SD grupy 1 (pozostałe mają SD = 4)',min:4,max:20,step:0.5,v:4,fmt:v=>pl(v,1)},
+  gen:v=>({type:'bet',P:bP([50,52,54],[v,4,4],[8,40,40])}),ok:a=>a.p<.05&&a.wp>=.05,learn:'Przy nierównych wariancjach i nierównych grupach F Fishera się myli. Welch daje wiarygodne p.'},
+ {t:'Grupy różnią się, a test Kruskala-Wallisa to wykrywa. Dodaj wyniki odstające w grupie 1, aż <b>ANOVA przestanie być istotna</b>.',hint:'Dodawaj kolejne osoby z bardzo wysokim wynikiem do grupy z najniższą średnią.',sl:{lab:'Wyniki odstające w grupie 1',min:0,max:3,step:1,v:0,fmt:v=>String(v)},
+  gen:v=>({type:'bet',P:bP([44,50,52],[6,6,6],[20,20,20],{out:v})}),ok:a=>a.p>=.05&&a.kp<.05,learn:'Wyniki odstające zawyżają średnią i wariancję. Rangi są na nie odporne: odstający wynik dostaje po prostu najwyższą rangę.'},
+ {t:'Trzy grupy po 8 osób. Zwiększ skośność tak, żeby test Shapiro-Wilka był <b>istotny</b> w co najmniej jednej grupie.',hint:'Przesuń suwak skośności prawie do końca.',sl:{lab:'Skośność',min:0,max:1,step:0.05,v:0,fmt:v=>pl(v,2)},
+  gen:v=>({type:'bet',P:bP([50,55,60],[10,10,10],[8,8,8],{sk:v})}),ok:a=>a.sw.some(p=>p<.05),learn:'Małe grupy i nienormalny rozkład → <b>test Kruskala-Wallisa</b>.'},
+ {t:'Ten sam skośny rozkład, ale grupy po 40 osób. Doprowadź do naruszenia normalności i zobacz, który test poleca pulpit.',hint:'Zwiększ skośność. Spójrz na rekomendację pod zadaniem.',sl:{lab:'Skośność',min:0,max:1,step:0.05,v:0,fmt:v=>pl(v,2)},
+  gen:v=>({type:'bet',P:bP([50,55,60],[10,10,10],[40,40,40],{sk:v})}),ok:a=>a.sw.some(p=>p<.05),learn:'Przy 30 i więcej osobach w grupie centralne twierdzenie graniczne nas chroni: nadal odczytujemy <b>zwykłą ANOVA</b>.'},
+ {t:'Powtarzany pomiar: 25 osób, trzy pomiary. Zwiększ SD trzeciego pomiaru, aż test Mauchly\'ego będzie <b>istotny</b>.',hint:'Wyniki w trzecim pomiarze muszą być dużo bardziej rozstrzelone niż w pierwszych dwóch.',sl:{lab:'SD pomiaru 3 (pozostałe mają SD = 6)',min:4,max:24,step:0.5,v:6,fmt:v=>pl(v,1)},
+  gen:v=>({type:'wit',P:{m:[50,48,45],s:[6,6,v],N:25,r:0.6,sk:0,out:0,ord:false,seed:3}}),ok:a=>a.mau.p<.05,learn:'Sferyczność naruszona → odczytujemy wynik z <b>poprawką Greenhouse\'a-Geissera</b>.'}];
+let done=store.get('aw-tasks',[]),exI=0;const exS=$('exSl');
+function exTabs(){const box=$('exTabs');box.innerHTML='';TASKS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',i===exI);
+  b.className=done.includes(i)?'done':'';b.textContent=(done.includes(i)?'✓ ':'')+'Zadanie '+(i+1);b.onclick=()=>{exI=i;exShow()};box.appendChild(b)})}
+function exShow(){const T=TASKS[exI];exTabs();$('exTask').innerHTML=T.t;$('exHintBox').hidden=true;$('exHintBox').textContent=T.hint;$('exSlL').textContent=T.sl.lab;
+  exS.min=T.sl.min;exS.max=T.sl.max;exS.step=T.sl.step;exS.value=T.sl.v;$('exNext').textContent=exI<TASKS.length-1?'Następne zadanie →':'Od nowa';exRun()}
+function exRun(){const T=TASKS[exI];const v=+exS.value;$('exSlO').textContent=T.sl.fmt(v);const G=T.gen(v);let E,d;
+  if(G.type==='bet'){d=genBet(G.P);E=anBet(d);dotPlot($('exSc'),d.map((x,i)=>({v:x,c:GC[i],name:'grupa '+(i+1)})),{xl:'wynik'})}
+  else{d=genWit(G.P);E=anWit(d);linesPlot($('exSc'),d,['pomiar 1','pomiar 2','pomiar 3'])}
+  if(!done.includes(exI)&&T.ok(E)){done.push(exI);store.set('aw-tasks',done);exTabs()}
+  const ok=done.includes(exI)&&T.ok(E);const Dd=decide(Object.assign({},E));
+  $('exLive').innerHTML=(E.type==='bet'?`F Fishera p ${pp(E.p)}; F Welcha p ${pp(E.wp)}; Kruskal-Wallis p ${pp(E.kp)}; Levene p ${pp(E.lev.p)}; najmniejsze SW p ${pp(Math.min(...E.sw))}`:
+    `ANOVA p ${pp(E.p)}; Greenhouse-Geisser p ${pp(E.gp)}; Friedman p ${pp(E.kp)}; Mauchly p ${pp(E.mau.p)}`)+
+    `<br>Pulpit poleca: <b>${[null,E.type==='bet'?'ANOVA (F Fishera)':'ANOVA z powtarzanym pomiarem',E.type==='bet'?'ANOVA Welcha':'poprawkę Greenhouse\'a-Geissera',E.type==='bet'?'test Kruskala-Wallisa':'test Friedmana'][Dd.pick]}</b>`;
+  $('exOk').hidden=!ok;$('exOk').innerHTML='✓ <b>Zrobione!</b> '+T.learn;$('chScore').textContent=done.length+' / '+TASKS.length}
+exS.addEventListener('input',exRun);$('exHint').onclick=()=>{$('exHintBox').hidden=!$('exHintBox').hidden};
+$('exNext').onclick=()=>{if(exI<TASKS.length-1)exI++;else{exI=0;done=[];store.set('aw-tasks',done)}exShow()};
+
+/* ---------- quiz ---------- */
+const QZ=[
+ ['Trzy grupy po 35 osób, Levene p = 0,004, normalność w porządku. Który wynik odczytujesz?',['F Fishera','F Welcha','Kruskal-Wallis'],1,'Nierówne wariancje → ANOVA Welcha.'],
+ ['Zmienna zależna to ocena bólu od 1 do 5, trzy niezależne grupy. Jaki test?',['ANOVA Welcha','Kruskal-Wallis','Friedman'],1,'Skala porządkowa i grupy niezależne → Kruskal-Wallis.'],
+ ['Te same osoby oceniają trzy reklamy na skali 1–5. Jaki test?',['Kruskal-Wallis','Friedman','ANOVA Welcha'],1,'Te same osoby i skala porządkowa → Friedman.'],
+ ['Trzy grupy po 50 osób, Shapiro-Wilk istotny, Levene nieistotny. Co robisz?',['zwykła ANOVA','Kruskal-Wallis','ANOVA Welcha'],0,'Duże grupy: centralne twierdzenie graniczne nas chroni.'],
+ ['Wynik ANOVA Welcha: F(2; 41,37) = 5,12. Dlaczego df2 ma przecinek?',['to błąd','Welch poprawia stopnie swobody','bo grupy są równe'],1,'Welch dopasowuje stopnie swobody do wariancji i liczebności grup.'],
+ ['Jak nazywa się siła efektu w teście Kruskala-Wallisa?',['d Cohena','ε² (epsilon-kwadrat)','r Pearsona'],1,'ε² interpretujemy jak η²: 0,01 mały, 0,06 średni, 0,14 duży.'],
+ ['Którą metodą robimy porównania parami po teście Friedmana?',['Tukey','DSCF','Durbin-Conover'],2,'Po Kruskalu-Wallisie DSCF, po Friedmanie Durbin-Conover.'],
+ ['Kolega mówi: „Levene wyszedł istotny, więc muszę zrobić Kruskala-Wallisa”. Ma rację?',['tak','nie, wystarczy ANOVA Welcha','nie, trzeba usunąć grupę'],1,'Nierówne wariancje to sprawa dla Welcha. Kruskal-Wallis też się wtedy myli.']];
+let qa=store.get('aw-quiz',{});
+function quiz(){const box=$('quiz');box.innerHTML='';let sc=0;QZ.forEach((q,i)=>{const d=document.createElement('div');d.className='q';d.innerHTML=`<b>${q[0]}</b><div class="opts"></div><div class="why"></div>`;
+  q[1].forEach((o,j)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=o;if(qa[i]!=null){if(j===q[2])b.classList.add('ok');else if(j===qa[i])b.classList.add('no')}
+    b.onclick=()=>{if(qa[i]!=null)return;qa[i]=j;store.set('aw-quiz',qa);quiz()};d.querySelector('.opts').appendChild(b)});
+  if(qa[i]!=null){d.querySelector('.why').textContent=(qa[i]===q[2]?'Dobrze. ':'Nie tym razem. ')+q[3];if(qa[i]===q[2])sc++}box.appendChild(d)});$('qScore').textContent=sc+' / '+QZ.length}
+$('qReset').onclick=()=>{qa={};store.set('aw-quiz',qa);quiz()};quiz();
+
+applyPre(0);exShow();
+})();
+
+</script>
+</body>
+</html>
