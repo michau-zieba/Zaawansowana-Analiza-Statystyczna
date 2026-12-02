@@ -1,0 +1,1260 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Testy nieparametryczne</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Caveat+Brush&display=swap">
+<style>
+
+/* Layout: one slide at a time on a white "classroom slide" sheet; chunky black headings,
+   typewriter body, red for key terms, yellow marker numbers, colourful flat icons.
+   Single light look on purpose: it matches the course slides and the Jamovi screenshots. */
+:root{
+  color-scheme: light;
+  --paper:#ffffff;
+  --ink:#111111;
+  --ink-soft:#4a4a4a;
+  --rule:#e6e3ea;
+  --red:#e3201b;
+  --yellow:#ffc21a;
+  --magenta:#b0185e;
+  --green:#22a447;
+  --blue:#1f78c8;
+  --pink:#f48fb6;
+  --cyan:#3fc9df;
+  --chip:#f4f2f6;
+  --f-display:"Titan One","Arial Black","Helvetica Neue",Impact,sans-serif;
+  --f-body:"Courier Prime","Courier New",Courier,monospace;
+  --f-hand:"Caveat Brush","Comic Sans MS","Segoe Print",cursive;
+}
+html,body{height:100%}
+body{margin:0}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:calc(clamp(16px,1.05vw + 10px,34px) * var(--fs,1));line-height:1.45;overflow:hidden}
+.deck{position:relative;height:100%;display:flex;flex-direction:column}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.slide{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-block:clamp(16px,3.5vh,44px) 24px;
+  padding-left:max(16px,env(safe-area-inset-left,0px),4vw);padding-right:max(16px,env(safe-area-inset-right,0px),4vw);
+  opacity:0;visibility:hidden;transform:translateX(24px);transition:opacity .35s ease,transform .35s ease,visibility 0s linear .35s}
+.slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .35s ease,transform .35s ease}
+.slide.back{transform:translateX(-24px)}
+.inner{max-width:min(100%,calc(1560px * var(--fs,1)));margin:0 auto;display:flex;flex-direction:column;gap:clamp(14px,2.2vh,26px)}
+h1,h2{font-family:var(--f-display);font-weight:400;line-height:1.02;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:calc(clamp(40px,6.6vw,124px) * var(--fs,1))}
+h2{font-size:calc(clamp(30px,4.6vw,88px) * var(--fs,1))}
+h3{font-family:var(--f-body);font-weight:700;font-size:1.05em;margin:0}
+p{margin:0;max-width:62ch}
+.red{color:var(--red);font-weight:700}
+b,strong{font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3vw,48px);align-items:center}
+.two > *{min-width:0}
+.ill{max-width:100%;height:auto;display:block;margin:0 auto}
+.shot{max-width:100%;height:auto;display:block;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
+.shotwrap{overflow-x:auto}
+.shotwrap img.ill{max-height:calc(100vh - 330px);width:auto}
+.side-ill{max-height:calc(100vh - 200px);width:auto}
+ul.dots{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.7em}
+ul.dots li{padding-left:1.2em;position:relative;max-width:64ch}
+ul.dots li::before{content:"•";position:absolute;left:0}
+.hand{font-family:var(--f-hand);color:var(--yellow);font-size:1.6em;line-height:1;-webkit-text-stroke:.5px #c89100}
+.mag{font-family:var(--f-hand);color:var(--magenta)}
+.eyebrow{font-family:var(--f-body);font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:.72em;color:var(--ink-soft)}
+.box{border:3px solid var(--ink);padding:clamp(12px,1.6vw,22px);background:var(--paper)}
+.box.s-yellow{box-shadow:7px 7px 0 var(--yellow)}
+.box.s-red{box-shadow:7px 7px 0 var(--red)}
+.box.s-blue{box-shadow:7px 7px 0 var(--blue)}
+code,.mono{font-family:var(--f-body);background:var(--chip);padding:.05em .35em;border-radius:3px}
+.cmd{display:flex;flex-direction:column;gap:.35em}
+.cmd div{font-size:1.08em}
+
+/* buttons */
+.btn{font:inherit;font-weight:700;cursor:pointer;border:3px solid var(--ink);background:var(--paper);color:var(--ink);padding:.4em .9em;box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover{background:#fff7da}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.navdot:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.btn.sel{background:var(--ink);color:var(--paper)}
+.row{display:flex;flex-wrap:wrap;gap:.6em;align-items:center}
+.reveal{border-left:6px solid var(--green);padding:.5em .9em;background:#effaf2}
+.reveal.bad{border-color:var(--red);background:#fdeeee}
+
+/* title */
+.title-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3vw;align-items:center;min-height:calc(100vh - 140px)}
+.title-icons{display:grid;grid-template-columns:repeat(3,minmax(0,110px));gap:14px}
+.title-icons img{width:100%;height:auto}
+.author{font-size:1.15em}
+.underline{display:inline-block;background:linear-gradient(transparent 62%,var(--yellow) 62%,var(--yellow) 90%,transparent 90%)}
+
+/* exam */
+.exam{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px}
+.exam .box h3{font-family:var(--f-display);font-weight:400;font-size:1.5em;line-height:1.05;margin-bottom:.3em}
+.exam .big{font-family:var(--f-display);font-size:clamp(38px,5vw,64px);line-height:1}
+
+/* variable types */
+.types{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px 26px;align-items:center}
+.types img{width:100%;max-width:120px;height:auto}
+.types .t{font-size:.95em}
+.sorter{display:flex;flex-direction:column;gap:.55em}
+.sitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5em;align-items:center;border-bottom:2px dashed var(--rule);padding:.35em 0}
+.sitem .opts{display:flex;gap:.35em;flex-wrap:wrap}
+.sitem .btn{padding:.15em .5em;font-size:.8em;box-shadow:2px 2px 0 var(--ink)}
+.sitem .btn.ok{background:var(--green);color:#fff;border-color:var(--green);box-shadow:2px 2px 0 var(--ink)}
+.sitem .btn.no{background:var(--red);color:#fff;border-color:var(--red)}
+.score{font-family:var(--f-display);font-size:1.4em}
+
+/* subsets */
+.people{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;min-height:190px}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
+.grp{border:3px solid #8a8a8a;padding:12px;display:flex;flex-direction:column;gap:10px}
+.grp .people{min-height:150px}
+.person{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.78em;font-weight:700}
+.person svg{display:block}
+.mean{font-size:1.05em}
+.mean b{font-family:var(--f-display);font-weight:400;font-size:1.4em}
+table.jt{border-collapse:collapse;font-size:.85em;min-width:320px}
+table.jt th,table.jt td{padding:.25em .7em;text-align:right;font-variant-numeric:tabular-nums}
+table.jt th:first-child,table.jt td:first-child,table.jt td:nth-child(2){text-align:left}
+table.jt thead th{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
+table.jt tbody tr:last-child td{border-bottom:2px solid var(--ink)}
+.tw{overflow-x:auto}
+
+/* recode */
+.recode{display:flex;flex-direction:column;gap:12px}
+.rline{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
+.rnum{font-family:var(--f-display);font-size:clamp(28px,4.2vw,58px);color:var(--blue);text-align:center;line-height:1.05;cursor:pointer;border:3px solid transparent;background:none;padding:.05em 0}
+.rnum.hl{border-color:var(--ink);background:#fff7da}
+.rarrow{text-align:center;font-size:clamp(22px,3vw,36px);line-height:1}
+.formula{font-size:1.15em}
+.formula b{font-family:var(--f-display);font-weight:400;color:var(--red)}
+.smileys{max-width:min(100%,560px)}
+
+/* index calc */
+.calc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4em 1em;align-items:center;font-size:1.15em}
+.calc input{font:inherit;font-weight:700;width:3.2em;border:3px solid var(--ink);padding:.1em .3em;text-align:center}
+.result{font-family:var(--f-display);font-size:clamp(70px,11vw,150px);line-height:.9}
+.eq{font-size:1.05em;word-break:break-word}
+
+/* filter */
+.fbuild{display:flex;flex-wrap:wrap;gap:.5em;align-items:center;font-size:1em}
+.fbuild select{font:inherit;font-weight:700;border:3px solid var(--ink);padding:.15em .3em;background:var(--paper);color:var(--ink)}
+.fexpr{font-size:1.05em;background:var(--chip);border:2px solid var(--ink);padding:.4em .7em;overflow-x:auto;white-space:nowrap}
+table.ft{border-collapse:collapse;font-size:.85em;width:100%;min-width:360px}
+table.ft th,table.ft td{padding:.22em .6em;border-bottom:1px solid var(--rule);text-align:left;font-variant-numeric:tabular-nums}
+table.ft th{background:#eceaf0}
+table.ft td.f{width:3em;text-align:center;font-weight:700}
+table.ft tr.out td{color:#a9a9a9}
+table.ft tr.out td.f{color:var(--red)}
+table.ft tr.in td.f{color:var(--green)}
+
+/* tasks */
+.tasks{display:flex;flex-direction:column;gap:.7em;counter-reset:t}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.8em;align-items:start;cursor:pointer;padding:.5em .6em;border:3px solid var(--ink);background:var(--paper)}
+.task input{width:1.3em;height:1.3em;accent-color:var(--green);margin-top:.15em}
+.task.done{box-shadow:5px 5px 0 var(--green)}
+.task.done span{text-decoration:line-through;text-decoration-thickness:2px;color:var(--ink-soft)}
+.hint{font-size:.85em;color:var(--ink-soft)}
+
+/* recode practice (Jamovi look-alike) */
+.rk{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.rk > *{min-width:0}
+.rk-panel{display:flex;flex-direction:column;gap:14px}
+.jgrid-wrap{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);overflow-x:auto}
+.jgrid{border-collapse:collapse;width:100%;font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:.8em;font-variant-numeric:tabular-nums}
+.jgrid th{background:#eef0f3;font-weight:600;text-align:left;padding:.35em .6em;border-bottom:1px solid #c9ced6;border-left:1px solid #dde1e6;white-space:nowrap}
+.jgrid td{text-align:right;padding:.28em .6em;border-bottom:1px solid #e7e9ed;border-left:1px solid #e7e9ed}
+.jgrid td.rn{color:#8b919a;text-align:center;background:#f7f8fa;width:2em}
+.jgrid .ruler{display:inline-block;width:.8em;height:.8em;background:#f0a830;transform:rotate(-35deg);border-radius:2px;margin-right:.4em;vertical-align:-1px}
+.jgrid td.rek{background:#f5f9ff;font-weight:700;transition:background .2s}
+.jgrid td.rek.good{background:#e3f6e8;color:#14732e}
+.jgrid td.rek.bad{background:#fde3e2;color:var(--red)}
+.jgrid .tdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#d0453f;margin-left:4px;vertical-align:4px}
+.jpanel{border:1px solid #c9ced6;background:#f7f7f8;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:.8em;color:#333;box-shadow:6px 6px 0 var(--yellow);outline:3px solid var(--ink)}
+.jp-head{font-size:.85em;letter-spacing:.06em;color:#666}
+.jp-field{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.jp-lbl{color:#555;min-width:9em}
+.jp-val{background:#fff;border:1px solid #c9ced6;padding:2px 8px;min-width:8em}
+.jp-sub{margin-top:4px;font-size:.85em;letter-spacing:.06em;color:#666;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.jp-dot{width:7px;height:7px;border-radius:50%;background:#d0453f}
+.jp-name{letter-spacing:0;color:#222;background:#fff;border:1px solid #c9ced6;padding:2px 8px;font-size:1.15em}
+.jp-add{align-self:flex-start;font:inherit;color:#2d6fbd;background:none;border:0;padding:2px 0;cursor:pointer;font-weight:600}
+.jp-add:hover{text-decoration:underline}
+.jp-rules{display:flex;flex-direction:column;gap:5px}
+.jrule{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}
+.jrule .box2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fff;border:1px solid #c9ced6;padding:4px 8px;font-family:var(--f-body);font-size:1.1em}
+.jrule.hit .box2{border-color:var(--green);box-shadow:inset 3px 0 0 var(--green)}
+.fx{font-family:Georgia,serif;font-style:italic;color:#555;border:1px solid #c9ced6;background:#fff;padding:2px 6px}
+.kw{color:#2d6fbd}
+.jrule input,.jrule select{font:inherit;font-weight:700;width:3.2em;border:1px solid #9aa3ad;padding:1px 4px;text-align:center;background:#fffbe6;color:var(--ink)}
+.jrule select{width:auto}
+.jrule .del{font:inherit;background:none;border:0;color:#9aa3ad;font-size:1.3em;cursor:pointer;padding:0 4px;line-height:1}
+.jrule .del:hover{color:var(--red)}
+.jp-else{display:flex;gap:8px;align-items:center;color:#555;font-family:var(--f-body);font-size:1.05em;flex-wrap:wrap}
+@media (max-width:760px){.rk{grid-template-columns:minmax(0,1fr)}.rk-data{order:2}}
+.fk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fk .jgrid td{text-align:left}
+.fk .jgrid td.num{text-align:right}
+.fk .jgrid td.fc{text-align:center;font-weight:700;width:2.6em;background:#f7f8fa}
+.fk .jgrid tr.in td.fc{color:var(--green)}
+.fk .jgrid tr.out td.fc{color:var(--red)}
+.fk .jgrid tr.out td:not(.fc):not(.rn){color:#b3b7bd;background:#f4f4f5}
+.fk .jgrid th.fh{background:#dfe6f0;color:#2d6fbd}
+.fk .nom{display:inline-block;width:.75em;height:.75em;border-radius:50%;background:#5b8fd6;box-shadow:.32em .2em 0 -.05em #f0a830;margin-right:.55em;vertical-align:-1px}
+.fcard{border:2px solid #5b8fd6;background:#fff;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.fcard.off{border-color:#c9ced6;opacity:.7}
+.fcard-top{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.fcard-top b{font-weight:600}
+.ftog{display:flex;align-items:center;gap:6px;color:#2d8a49;font-size:.9em;cursor:pointer}
+.ftog input{accent-color:#2d8a49;width:1.1em;height:1.1em}
+.fcard.off .ftog{color:#888}
+.fline{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center}
+.fline input{font-family:var(--f-body);font-size:1.15em;font-weight:700;border:1px solid #9aa3ad;padding:3px 8px;width:100%;background:#fffbe6;color:var(--ink);min-width:0}
+.fline input.err{border-color:var(--red);background:#fdeeee}
+.ferr{color:var(--red);font-family:var(--f-body);font-size:1em}
+.fk-note{margin:0;font-size:.95em;color:#555}
+.fk-res{display:flex;flex-direction:column;gap:6px}
+.fk-tasks{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fk-tasks .btn{font-size:.82em;padding:.25em .7em;box-shadow:3px 3px 0 var(--ink)}
+.fk-tasks .btn.done{background:var(--green);color:#fff;border-color:var(--green)}
+.fk-q{flex-basis:100%;font-weight:700}
+@media (max-width:760px){.fk{grid-template-columns:minmax(0,1fr)}}
+
+/* nav */
+.bar{font-size:18px;display:flex;align-items:center;gap:12px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-top:3px solid var(--ink);background:var(--paper)}
+.bar .btn{padding:.2em .7em;box-shadow:3px 3px 0 var(--ink)}
+.bar .btn[disabled]{opacity:.35;cursor:default}
+.navdots{display:flex;gap:5px;flex:1;min-width:0;overflow:hidden;justify-content:center;flex-wrap:wrap}
+.navdot{width:12px;height:12px;border:2px solid var(--ink);background:var(--paper);padding:0;cursor:pointer}
+.navdot.on{background:var(--yellow)}
+.navdot.seen{background:var(--ink)}
+.navdot.on.seen{background:var(--yellow)}
+.count{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.progress{position:absolute;left:0;top:0;height:5px;background:var(--red);transition:width .3s ease;z-index:2}
+
+@media (max-width:760px){
+  .two{grid-template-columns:minmax(0,1fr)}
+  .title-grid{grid-template-columns:minmax(0,1fr);min-height:0}
+  .title-icons{grid-template-columns:repeat(3,minmax(0,80px))}
+  .navdots{display:none}
+  .types{grid-template-columns:minmax(0,1fr) 72px}
+  .side-ill{max-width:200px}
+}
+@media (prefers-reduced-motion:reduce){.slide,.slide.on,.progress{transition:none;transform:none}}
+
+/* ---- zajęcia 2 ---- */
+.qrow{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:10px;margin-block:10px 6px}
+.qcell{display:flex;flex-direction:column;align-items:center;gap:6px}
+.qchip{width:100%;text-align:center;font-family:var(--f-display);font-size:1.6em;line-height:1;padding:.5em 0;border:3px solid var(--ink);background:var(--paper);font-variant-numeric:tabular-nums;transition:background .2s,color .2s}
+.qchip.hl{color:#fff;transform:translateY(-4px)}
+.qchip.mm{box-shadow:0 0 0 4px var(--yellow)}
+.qlab{font-family:var(--f-display);font-size:1.15em;min-height:1.2em;line-height:1}
+.qcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.qcard{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--c);padding:12px 14px;display:flex;flex-direction:column;gap:6px;transition:opacity .2s}
+.qcard .qv{font-family:var(--f-display);font-size:1.45em;line-height:1.05;color:var(--c)}
+.qcard.off{opacity:.25}
+@media (max-width:760px){.qrow{gap:4px}.qchip{font-size:1em}.qcards{grid-template-columns:1fr 1fr}}
+.nw{white-space:nowrap}
+table{font-size:inherit}
+.static #abSvg{max-height:330px}
+.static .gvals{font-size:.85em}
+#dogEq{display:flex;flex-direction:column;gap:.2em;font-size:1em;line-height:1.45}
+.gcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.gcard{display:flex;flex-direction:column;gap:8px}
+.gcard h3{font-family:var(--f-display);font-weight:400;font-size:1.3em}
+.gvals{font-variant-numeric:tabular-nums}
+.jtab-wrap{font-family:"Segoe UI","Segoe UI Web",Roboto,"Helvetica Neue",Arial,sans-serif;background:#fff;color:#333;border:1px solid #e3e3e3;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:14px 22px 12px;align-self:center;justify-self:center;max-width:100%;overflow-x:auto;font-size:.8em}
+.jt-title{font-size:1.05em;color:#333;margin-bottom:6px}
+.jtab{border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:22em}
+.jtab th{font-weight:400;color:#333;text-align:right;padding:.3em .8em;border-top:1.5px solid #333;border-bottom:1px solid #333}
+.jtab th:first-child,.jtab td:first-child{text-align:left;padding-left:.4em}
+.jtab td{padding:.22em .8em;text-align:right;white-space:nowrap}
+.jtab tbody tr:last-child td{border-bottom:1.5px solid #333}
+.jtab tr.hl td{background:#fff3c4}
+.jtab sup{font-size:.7em}
+.jt-note{font-size:.82em;color:#555;margin-top:6px}
+.jtab.g td:nth-child(2),.jtab.g td:nth-child(3),.jtab.g th:nth-child(3){text-align:left}
+.static .jtab-wrap{font-size:.72em}
+.jtab.g td.tag,.jtab.g th.tag{border:0!important;background:#fff!important;font-family:var(--f-display);color:var(--ink);font-size:1.25em;text-align:right;padding-right:.5em}
+.jtab.g tr.end td:not(.tag){border-bottom:1px solid #e3e3e3}
+.jtab.g tbody tr:last-child td:not(.tag){border-bottom:1.5px solid #333}
+@media (max-width:760px){.gcards{grid-template-columns:1fr}}
+.static .live-only{display:none!important}
+html:not(.static) .static-only{display:none!important}
+.chart{width:100%;height:auto;display:block;max-height:calc(100vh - 330px)}
+.chart text{font-family:var(--f-body);fill:var(--ink)}
+.chart .ax{stroke:var(--ink);stroke-width:2}
+.chart .grid{stroke:#e6e3ea;stroke-width:1}
+.chart .lbl{font-size:20px}
+.chart .small{font-size:16px;fill:var(--ink-soft)}
+.chart .big{font-family:var(--f-display);font-size:28px}
+.ctrl{display:flex;flex-wrap:wrap;gap:.6em 1.4em;align-items:center}
+.ctrl label{display:flex;align-items:center;gap:.5em;font-weight:700}
+.ctrl input[type=range]{width:min(320px,60vw);accent-color:var(--red)}
+.stat{font-family:var(--f-display);font-size:1.5em;line-height:1}
+.stat small{font-family:var(--f-body);font-size:.55em;color:var(--ink-soft);display:block;margin-top:4px}
+.stats{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-weight:700;border:3px solid var(--ink);padding:.15em .45em;min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums;transition:transform .35s,background .2s}
+.chip.mid{background:var(--red);color:#fff;border-color:var(--red);transform:translateY(-6px)}
+.chip.mid2{background:#ffd3d1}
+.callouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.callouts .box{font-size:.85em}
+.dogcalc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.dogcalc label{display:flex;flex-direction:column;gap:4px;font-size:.8em;font-weight:700}
+.dogcalc input{font:inherit;font-weight:700;width:100%;border:3px solid var(--ink);padding:.1em .3em;text-align:center}
+.candy-row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end}
+.candy-col{display:flex;flex-direction:column;align-items:center;gap:8px}
+.candy-stack svg{width:3.6em;height:auto}
+.candy-stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:200px;justify-content:flex-start}
+.candy-col.top .cnt{background:var(--yellow)}
+.cnt{font-weight:700;border:3px solid var(--ink);padding:0 .5em}
+.qbtn{display:flex;gap:6px}
+.qbtn .btn{padding:0 .55em;box-shadow:2px 2px 0 var(--ink)}
+.formula-box{font-size:1.1em;line-height:1.7}
+.formula-box b{font-family:var(--f-display);font-weight:400}
+.fix{color:var(--red);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85em}
+.legend span::before{content:"";display:inline-block;width:1.4em;height:.3em;background:var(--c);vertical-align:middle;margin-right:.4em}
+.tip{min-height:1.5em;font-weight:700}
+.q2 .sitem{grid-template-columns:minmax(0,1fr)}
+.q2 .sitem .opts{justify-content:flex-start}
+@media (max-width:760px){.callouts{grid-template-columns:1fr}.dogcalc{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---- zajęcia: wnioskowanie i korelacje ---- */
+.plot{width:100%;height:auto;display:block;max-height:calc(100vh - 290px)}
+.plot text{font-family:var(--f-body);fill:var(--ink)}
+.lab{display:grid;grid-template-columns:minmax(15em,.9fr) minmax(0,1.6fr);gap:clamp(14px,2.4vw,36px);align-items:start}
+.lab > *{min-width:0}
+.ctrl{display:flex;flex-direction:column;flex-wrap:nowrap;gap:.55em;font-size:.82em;align-items:stretch}
+.ctrl .lbl{font-weight:700;display:flex;justify-content:space-between;gap:.5em;align-items:baseline}
+.ctrl .lbl output{font-family:var(--f-display);font-weight:400;font-size:1.25em;color:var(--red)}
+.ctrl input[type=range]{width:100%;accent-color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:.35em}
+.chips .btn{padding:.12em .5em;font-size:.88em;box-shadow:2px 2px 0 var(--ink)}
+.chips .btn.sel{box-shadow:2px 2px 0 var(--red)}
+.meter{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:12px}
+.mbox{border:3px solid var(--ink);padding:.35em .7em;background:var(--paper);display:flex;flex-direction:column;gap:.1em;font-size:.8em}
+.mbox .big{font-family:var(--f-display);font-size:2em;line-height:1.05}
+.mbox.good{box-shadow:6px 6px 0 var(--green)}
+.mbox.warn{box-shadow:6px 6px 0 var(--yellow)}
+.mbox.bad{box-shadow:6px 6px 0 var(--red)}
+.mbox.blue{box-shadow:6px 6px 0 var(--blue)}
+.verdict{font-weight:700;font-size:.9em;border-left:6px solid var(--ink-soft);padding:.25em .7em;min-height:2.6em}
+.verdict.good{border-color:var(--green);background:#effaf2}
+.verdict.warn{border-color:var(--yellow);background:#fff8e1}
+.verdict.bad{border-color:var(--red);background:#fdeeee}
+.log{font-size:.72em;display:flex;flex-direction:column;gap:.15em;min-height:7.5em;font-variant-numeric:tabular-nums}
+.log div:first-child{color:var(--red);font-weight:700}
+.big-p{font-family:var(--f-display);font-size:clamp(34px,4.2vw,64px);line-height:1}
+.legend{display:flex;flex-wrap:wrap;gap:.3em 1.2em;font-size:.72em;align-items:center}
+.legend i{display:inline-block;width:1.6em;height:.55em;vertical-align:middle;margin-right:.35em;border:1.5px solid var(--ink)}
+.legend i.ln{height:0;border:0;border-top:5px solid var(--blue)}
+.legend i.dot{width:.8em;height:.8em;border-radius:50%}
+.mathline{font-size:1.15em;line-height:1.2;overflow-x:auto;padding:.2em 0}
+.mathline math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));gap:18px}
+.cards2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr));gap:18px}
+.s-green{box-shadow:7px 7px 0 var(--green)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.25em .8em;font-size:.95em}
+.arrowtag{display:inline-block;background:var(--ink);color:#fff;font-weight:700;padding:.05em .5em;font-size:.8em;margin-left:.4em;white-space:nowrap}
+.hypo{display:flex;flex-direction:column;gap:.5em}
+.hq{border:3px solid var(--ink);padding:.4em .6em;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6em;align-items:center;background:#fff}
+.hq.ok{box-shadow:5px 5px 0 var(--green)}
+.hq.no{box-shadow:5px 5px 0 var(--red)}
+.hq .chips .btn{min-width:3.2em}
+.hq small{grid-column:1/-1;font-size:.8em;color:var(--ink-soft);display:none}
+.hq.ok small,.hq.no small{display:block}
+.steps7{counter-reset:s;display:flex;flex-direction:column;gap:.35em;font-size:.86em;margin:0;padding:0;list-style:none}
+.steps7 li{counter-increment:s;display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:.5em;align-items:start}
+.steps7 li::before{content:counter(s);font-family:var(--f-display);font-size:1.3em;line-height:1;border:3px solid var(--ink);text-align:center;background:var(--yellow);padding:.1em 0}
+.g{color:var(--green);font-weight:700}
+.tip{font-size:.78em;min-height:1.6em;font-variant-numeric:tabular-nums}
+.sc .pt{cursor:pointer}
+.big-r{font-family:var(--f-display);font-size:clamp(30px,3.6vw,56px);line-height:1}
+.rbar{position:relative;height:1.6em;border:3px solid var(--ink);background:linear-gradient(90deg,#e3201b,#f6b7b4 35%,#fff 50%,#b7d6f3 65%,#1f78c8)}
+.rbar b{position:absolute;top:-8px;bottom:-8px;width:6px;background:var(--ink);transform:translateX(-50%);transition:left .25s}
+.rbar-l{display:flex;justify-content:space-between;font-size:.72em;font-weight:700}
+.rtab{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.78em}
+.rtab th,.rtab td{border:2px solid #fff;padding:.18em .55em;text-align:center}
+.rtab th{background:#1f5f8b;color:#fff}
+.rtab td{background:#dfe3e8}
+.rtab tr:nth-child(even) td{background:#eef0f3}
+.rtab td.hl{background:#fff3c4!important}
+.guess{display:flex;flex-direction:column;gap:.5em}
+.score{font-family:var(--f-display);font-size:1.4em}
+.shotimg{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);max-width:100%;height:auto;display:block;background:#fff}
+.path{font-weight:700;background:#e6f1fb;border-left:6px solid var(--blue);padding:.35em .7em}
+@media (max-width:760px){.two,.lab{grid-template-columns:minmax(0,1fr)!important}}
+.static .ctrl input[type=range]{pointer-events:none}
+#whichQ .hq{grid-template-columns:1fr;gap:.35em}
+.popmini{width:100%;max-width:300px;height:auto;border:2px solid var(--rule)}
+
+.qwide .hq{grid-template-columns:1fr!important}
+.qwide .hq .chips{justify-content:flex-start}
+</style>
+
+</head>
+<body>
+<div class="deck" id="deck">
+<div class="stage" id="stage">
+<div class="progress" id="progress"></div>
+
+<!-- 1 -->
+<section class="slide" data-title="Start">
+ <div class="inner"><div class="title-grid">
+  <div style="display:flex;flex-direction:column;gap:22px">
+   <div class="eyebrow">Statystyka w psychologii</div>
+   <h1>Testy nieparametryczne</h1>
+   <p style="font-size:1.2em">Rangi, test Kruskala-Wallisa, test Friedmana i analiza wariancji Welcha. Kiedy test nieparametryczny, a kiedy wystarczy Welch</p>
+   <div class="author"><span class="underline">mgr Michał Zięba</span></div>
+  </div>
+  <svg id="titleArt" viewBox="0 0 320 260" style="width:320px;max-width:40vw" aria-hidden="true"></svg>
+ </div></div>
+</section>
+
+<section class="slide" data-title="Parametryczne i nieparametryczne">
+ <div class="inner">
+  <h2>Testy parametryczne i nieparametryczne</h2>
+  <div class="cards3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr))">
+   <div class="box s-blue" style="display:flex;flex-direction:column;gap:10px">
+    <h3 style="font-family:var(--f-display);font-weight:400;font-size:1.3em">Parametryczne</h3>
+    <p style="font-size:.9em">Jednoczynnikowa analiza wariancji (test F Fishera i test F Welcha), analiza wariancji z powtarzanym pomiarem.</p>
+    <p style="font-size:.9em">Pracują na <b>surowych wynikach</b>: liczą <b>średnie i wariancje</b>.</p>
+    <p style="font-size:.9em">Wymagają zmiennej zależnej na skali <b>ilościowej</b> i kilku założeń (normalność, równość wariancji).</p>
+   </div>
+   <div class="box s-red" style="display:flex;flex-direction:column;gap:10px">
+    <h3 style="font-family:var(--f-display);font-weight:400;font-size:1.3em">Nieparametryczne</h3>
+    <p style="font-size:.9em">Test Kruskala-Wallisa (zamiast jednoczynnikowej ANOVA) i test Friedmana (zamiast ANOVA z powtarzanym pomiarem).</p>
+    <p style="font-size:.9em">Zamieniają wyniki na <b>rangi</b> (miejsca w kolejce) i porównują, <b>kto jest wyżej w kolejce</b>.</p>
+    <p style="font-size:.9em">Działają także dla zmiennych <b>porządkowych</b> i nie przejmują się wynikami odstającymi.</p>
+   </div>
+  </div>
+  <p class="box s-yellow" style="font-size:.92em">Nazwa „nieparametryczne” oznacza, że test nie zakłada konkretnego kształtu rozkładu w populacji (np. normalnego) i nie szacuje jego parametrów, czyli średniej i odchylenia standardowego.</p>
+ </div>
+</section>
+
+<section class="slide" data-title="Czym są rangi?">
+ <div class="inner">
+  <h2>Czym są rangi?</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p style="font-size:1.02em">Pięć osób ma wzrost 170, 175, 177 i 181 cm. Zmień wzrost piątej osoby.</p>
+    <div class="lbl">Wzrost piątej osoby <output id="rkO"></output></div><input type="range" id="rkS" min="182" max="240" step="1" value="183" aria-label="Wzrost piątej osoby">
+    <div class="meter"><div class="mbox bad"><span>średnia wzrostu</span><span class="big" id="rkM">–</span></div><div class="mbox blue"><span>średnia ranga</span><span class="big" id="rkR">3</span></div></div>
+    <div class="verdict" id="rkV"></div>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:10px"><svg class="plot" id="rkPlot" viewBox="0 0 760 300" role="img" aria-label="Wyniki i ich rangi"></svg>
+    <p class="box s-yellow" style="font-size:.8em"><b>Rangi wiązane.</b> Gdy dwie osoby mają taki sam wynik, dostają <b>średnią</b> z miejsc, które zajmują. Wyniki 3, 5, 5, 8 dostają rangi 1; 2,5; 2,5; 4.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Kiedy test nieparametryczny?">
+ <div class="inner">
+  <h2>Kiedy używamy testu nieparametrycznego?</h2>
+  <div class="cards3">
+   <div class="box s-red" style="display:flex;flex-direction:column;gap:8px"><h3 style="font-family:var(--f-display);font-weight:400;font-size:1.2em">1. Skala porządkowa</h3><p style="font-size:.84em">Najważniejsze kryterium. Zmienna zależna to np. ocena bólu od 1 (w ogóle nie boli) do 5 (bardzo boli). Średnia z takiej zmiennej nie ma sensownej interpretacji.</p></div>
+   <div class="box s-yellow" style="display:flex;flex-direction:column;gap:8px"><h3 style="font-family:var(--f-display);font-weight:400;font-size:1.2em">2. Wyniki odstające</h3><p style="font-size:.84em">Gdy w danych są wyniki odstające i nie mamy żadnego uzasadnienia, żeby je usunąć. Średnia i wariancja są na nie bardzo wrażliwe, rangi nie.</p></div>
+   <div class="box s-blue" style="display:flex;flex-direction:column;gap:8px"><h3 style="font-family:var(--f-display);font-weight:400;font-size:1.2em">3. Bardzo małe próby</h3><p style="font-size:.84em">Gdy próby są bardzo małe, a rozkład wyraźnie odbiega od normalnego. Wtedy rozkład średnich nie musi przypominać normalnego i p z testu parametrycznego bywa niewiarygodne.</p></div>
+  </div>
+  <p class="box s-green" style="font-size:.92em">W praktyce <b>zawsze najpierw dążymy do testu parametrycznego</b>. Gdy normalność jest naruszona, zrób histogram i sprawdź, czy winne nie są pojedyncze wyniki odstające, np. błędy we wpisywaniu danych.</p>
+ </div>
+</section>
+
+<section class="slide" data-title="Obalamy mity">
+ <div class="inner">
+  <h2>Obalamy dwa mity o wyborze testu</h2>
+  <div class="cards3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr))">
+   <div class="box s-red" style="display:flex;flex-direction:column;gap:10px">
+    <p style="font-size:.95em"><b>Mit 1.</b> „Test Levene'a wyszedł istotny, więc muszę zrobić test nieparametryczny”.</p>
+    <p style="font-size:.88em"><span class="red" style="font-weight:700">Nieprawda.</span> Na nierówne wariancje lekarstwem jest <b>analiza wariancji Welcha</b> (test F Welcha). Test Kruskala-Wallisa też myli się przy nierównych wariancjach i nierównych grupach – zobaczysz to w laboratorium.</p>
+   </div>
+   <div class="box s-red" style="display:flex;flex-direction:column;gap:10px">
+    <p style="font-size:.95em"><b>Mit 2.</b> „Rozkład nie jest normalny, więc muszę zrobić test nieparametryczny”.</p>
+    <p style="font-size:.88em"><span class="red" style="font-weight:700">Nieprawda.</span> Analiza wariancji potrzebuje, żeby normalny był <b>rozkład średnich z prób</b>, a nie rozkład wyników. Przy próbach powyżej ok. 30 osób zapewnia to <b>centralne twierdzenie graniczne</b>, nawet gdy populacja jest skośna.</p>
+   </div>
+  </div>
+  <p class="hint">Dlatego test normalności (Shapiro-Wilka) ma znaczenie przede wszystkim wtedy, gdy grupy są małe (mniej niż ok. 30 osób).</p>
+ </div>
+</section>
+
+<section class="slide" data-title="Cena: niższa moc">
+ <div class="inner"><div class="two" style="align-items:start">
+  <div style="display:flex;flex-direction:column;gap:14px;font-size:.93em">
+   <h2>Dlaczego nie robić zawsze nieparametrycznych?</h2>
+   <p>Wiele osób <span class="red" style="font-weight:700">nadużywa</span> testów nieparametrycznych. Gdy dane spełniają założenia, mają one <b>niższą moc</b>: częściej dają wynik nieistotny, choć różnica w populacji istnieje. To zwiększa ryzyko <b>błędu II rodzaju</b>.</p>
+   <p>• <b>Rangi gubią informację.</b> Wyniki 1, 14, 18, 54 i 73 stają się rangami 1, 2, 3, 4, 5. Nie wiemy już, że między 18 a 54 jest duża przerwa.</p>
+   <p>• <b>Badają kolejność, a nie rozproszenie</b> wyników.</p>
+   <p>• <b>Przy małych próbach rozkład statystyki jest „schodkowy”</b>, więc trudniej przekroczyć próg istotności.</p>
+  </div>
+  <div class="box s-yellow" style="display:flex;flex-direction:column;gap:12px;margin-top:2.6em">
+   <h3 style="font-family:var(--f-display);font-weight:400;font-size:1.3em">Ale uwaga</h3>
+   <p>Gdy rozkład ma <b>grube ogony</b> albo wyniki odstające, sytuacja się odwraca: test oparty na rangach bywa <b>mocniejszy</b> od klasycznej analizy wariancji. Sprawdź to na następnym slajdzie.</p>
+  </div>
+ </div></div>
+</section>
+
+<section class="slide" data-title="Laboratorium mocy">
+ <div class="inner">
+  <h2>Laboratorium: który test częściej wykryje różnicę?</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Komputer 2000 razy losuje trzy grupy. Grupa 3 <b>naprawdę ma wyższe wyniki</b> (o 0,6 odchylenia standardowego). Liczymy, jak często każdy test da p &lt; 0,05.</p>
+    <div><b>Kształt populacji</b></div><div class="chips" id="pwPop"></div>
+    <svg class="popmini" id="pwMini" viewBox="0 0 300 110" aria-label="Kształt populacji"></svg>
+    <div class="lbl">Osób w każdej grupie <output id="pwNO"></output></div><input type="range" id="pwN" min="5" max="80" step="1" value="20" aria-label="Liczebność grupy">
+   </div>
+   <div style="display:flex;flex-direction:column;gap:10px"><svg class="plot" id="pwPlot" viewBox="0 0 760 320" role="img" aria-label="Moc ANOVA i testu Kruskala-Wallisa"></svg><div class="verdict" id="pwV"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Odpowiedniki nieparametryczne">
+ <div class="inner">
+  <h2>Trzy testy na trzy sytuacje</h2>
+  <table class="jt" style="font-size:.9em;width:100%">
+   <thead><tr><th>Schemat badania</th><th style="text-align:left">Założenia spełnione</th><th style="text-align:left">Nierówne wariancje / brak sferyczności</th><th style="text-align:left">Skala porządkowa, odstające, małe próby</th></tr></thead>
+   <tbody>
+    <tr><td>3 i więcej <b>niezależnych grup</b></td><td style="text-align:left">ANOVA (F Fishera)</td><td style="text-align:left"><b style="color:#b07d00">ANOVA Welcha</b></td><td style="text-align:left"><b class="red">test Kruskala-Wallisa</b></td></tr>
+    <tr><td>3 i więcej <b>pomiarów</b> tych samych osób</td><td style="text-align:left">ANOVA z powtarzanym pomiarem</td><td style="text-align:left">poprawka Greenhouse'a-Geissera</td><td style="text-align:left"><b class="red">test Friedmana</b></td></tr>
+   </tbody></table>
+  <p class="box s-yellow" style="font-size:.9em">Welch i Greenhouse-Geisser to nadal <b>testy parametryczne</b>: porównują średnie, tylko poprawiają statystykę F i stopnie swobody. Kruskal-Wallis i Friedman zamieniają wyniki na <b>rangi</b> i sprawdzają, czy jedna grupa (albo jeden pomiar) jest systematycznie wyżej w kolejce.</p>
+ </div>
+</section>
+<section class="slide" data-title="ANOVA Welcha">
+ <div class="inner">
+  <h2>Analiza wariancji Welcha</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Trzy grupy po 10, 20 i 40 osób. Grupa 1 (najmniejsza) jest coraz bardziej rozstrzelona. Średnie się <b>nie zmieniają</b>.</p>
+    <div class="lbl">SD grupy 1 (pozostałe mają SD = 5) <output id="wlO"></output></div><input type="range" id="wlS" min="3" max="16" step="0.5" value="5" aria-label="SD grupy 1">
+    <div class="meter"><div class="mbox" id="wlL"><span>test Levene'a</span><span class="big" id="wlLv" style="font-size:1.15em">–</span></div></div>
+    <div class="meter"><div class="mbox blue"><span>F Fishera</span><span class="big" id="wlF" style="font-size:1.05em">–</span></div><div class="mbox warn"><span>F Welcha</span><span class="big" id="wlW" style="font-size:1.05em">–</span></div></div>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:10px"><svg class="plot" id="wlPlot" viewBox="0 0 760 320" role="img" aria-label="Wyniki trzech grup"></svg><div class="verdict" id="wlV"></div></div>
+  </div>
+  <p class="hint">Welch daje każdej grupie wagę zależną od jej wariancji i liczebności. Dlatego df2 w teście Welcha ma przecinek, np. F(2; 53,53).</p>
+ </div>
+</section>
+<section class="slide" data-title="Fisher, Welch czy Kruskal-Wallis?">
+ <div class="inner">
+  <h2>Grupy niezależne: trzy drogi</h2>
+  <div class="cards3">
+   <div class="box s-green" style="display:flex;flex-direction:column;gap:8px"><h3 style="font-family:var(--f-display);font-weight:400;font-size:1.2em">F Fishera</h3><p style="font-size:.84em">Zmienna ilościowa, normalność w porządku (albo duże grupy), <b>Levene nieistotny</b>.</p>
+    <table class="jt" style="font-size:.62em;min-width:0"><thead><tr><th></th><th>F</th><th>df1</th><th>df2</th><th>p</th></tr></thead><tbody><tr><td>Agresja</td><td>33.51</td><td>2</td><td>87</td><td>&lt; .001</td></tr></tbody></table>
+    <p class="hint" style="font-size:.7em">Levene: F = 0,33; p = 0,716</p></div>
+   <div class="box s-yellow" style="display:flex;flex-direction:column;gap:8px"><h3 style="font-family:var(--f-display);font-weight:400;font-size:1.2em">F Welcha</h3><p style="font-size:.84em">Zmienna ilościowa, ale <b>Levene istotny</b>. Welch poprawia statystykę F i jej stopnie swobody (df2 z przecinkiem).</p>
+    <table class="jt" style="font-size:.62em;min-width:0"><thead><tr><th></th><th>F</th><th>df1</th><th>df2</th><th>p</th></tr></thead><tbody><tr><td>Wrogość</td><td>0.80</td><td>2</td><td>53.53</td><td>0.456</td></tr></tbody></table>
+    <p class="hint" style="font-size:.7em">Levene: F = 4,44; p = 0,015</p></div>
+   <div class="box s-red" style="display:flex;flex-direction:column;gap:8px"><h3 style="font-family:var(--f-display);font-weight:400;font-size:1.2em">Kruskal-Wallis</h3><p style="font-size:.84em">Skala <b>porządkowa</b>, nieusuwalne <b>wyniki odstające</b> albo bardzo małe grupy z wyraźnie nienormalnym rozkładem.</p>
+    <table class="jt" style="font-size:.62em;min-width:0"><thead><tr><th></th><th>χ²</th><th>df</th><th>p</th><th>ε²</th></tr></thead><tbody><tr><td>Egzamin</td><td>6.52</td><td>2</td><td>0.038</td><td>0.284</td></tr></tbody></table></div>
+  </div>
+  <p class="box s-blue" style="font-size:.88em">W pracy magisterskiej można użyć <b>testu Welcha jako domyślnego</b>. Test Levene'a często się myli, szczególnie przy małych próbach.</p>
+ </div>
+</section>
+
+<section class="slide" data-title="Test Kruskala-Wallisa">
+ <div class="inner">
+  <h2>Test Kruskala-Wallisa (3 i więcej grup)</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Wyniki egzaminu uczniów trzech szkół (po 8 osób). Rangujemy <b>wszystkich 24 uczniów razem</b> i porównujemy <b>średnie rangi</b> szkół.</p>
+    <div class="lbl">Przesunięcie wyników szkoły C <output id="kwO"></output></div><input type="range" id="kwS" min="-16" max="8" step="1" value="0" aria-label="Przesunięcie szkoły C">
+    <div class="chips" id="kwOut"></div>
+    <div class="meter"><div class="mbox" id="kwBox"><span>Kruskal-Wallis</span><span class="big" id="kwH" style="font-size:1.2em">–</span></div><div class="mbox blue"><span>ANOVA (F Fishera)</span><span class="big" id="kwF" style="font-size:1.2em">–</span></div></div>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:10px"><svg class="plot" id="kwPlot" viewBox="0 0 760 340" role="img" aria-label="Wyniki trzech szkół z rangami"></svg><div class="verdict" id="kwV"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Kruskal-Wallis krok po kroku">
+ <div class="inner">
+  <h2>Kruskal-Wallis krok po kroku <span class="hint" style="font-family:var(--f-body)">(dla chętnych)</span></h2>
+  <div class="two" style="align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+   <div style="display:flex;flex-direction:column;gap:10px;font-size:.86em" id="uSteps">
+    <p data-k="0"><b>1.</b> Mamy trzy grupy. A: 8, 10, 12. B: 7, 9, 15. C: 14, 16, 18.</p>
+    <p data-k="1"><b>2.</b> Ustawiamy wszystkie wyniki w jeden ciąg od najmniejszego: 7, 8, 9, 10, 12, 14, 15, 16, 18.</p>
+    <p data-k="2"><b>3.</b> Nadajemy rangi 1–9 i wracamy do grup. A ma rangi 2, 4, 5; B ma 1, 3, 7; C ma 6, 8, 9.</p>
+    <p data-k="3"><b>4.</b> Sumy rang: R<sub>A</sub> = 11, R<sub>B</sub> = 11, R<sub>C</sub> = 23. Średnie rangi: 3,7; 3,7; 7,7.</p>
+    <p data-k="4"><b>5.</b> H = 12 / (9 × 10) × (11² / 3 + 11² / 3 + 23² / 3) − 3 × 10 = <b class="red">4,27</b>. Z rozkładu χ²(2): p = 0,118.</p>
+    <div class="row live-only"><button class="btn" type="button" id="uNext">Następny krok</button> <button class="btn" type="button" id="uReset">Od początku</button></div>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:10px"><svg class="plot" id="uPlot" viewBox="0 0 640 345" role="img" aria-label="Wyniki trzech grup ustawione w kolejce"></svg>
+    <p class="box s-blue" style="font-size:.82em">Grupa C ma wyraźnie wyższe rangi, ale przy 3 osobach w grupie to za mało dowodów: wynik jest nieistotny. Przy bardzo małych grupach testom nieparametrycznym trudno przekroczyć próg istotności.</p></div>
+  </div>
+ </div>
+</section>
+<section class="slide" data-title="Statystyka H wzorem">
+ <div class="inner"><div class="two" style="align-items:start">
+  <div style="display:flex;flex-direction:column;gap:14px;font-size:.93em">
+   <h2>Statystyka H wzorem <span class="hint" style="font-family:var(--f-body)">(dla chętnych)</span></h2>
+   <p class="formula" style="font-size:1.25em;text-align:center"><math display="block"><mi>H</mi><mo>=</mo><mfrac displaystyle="true"><mn>12</mn><mrow><mi>N</mi><mo>(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac><mo>∑</mo><mfrac displaystyle="true"><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup><msub><mi>n</mi><mi>j</mi></msub></mfrac><mo>−</mo><mn>3</mn><mo>(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo>)</mo></math></p>
+   <p>• <b>N</b> – liczba wszystkich osób, <b>n<sub>j</sub></b> – liczba osób w grupie j, <b>R<sub>j</sub></b> – suma rang w grupie j.</p>
+   <p>• Gdy wszystkie grupy mają takie same średnie rangi, <b>H = 0</b>. Im bardziej średnie rangi się różnią, tym H jest większe.</p>
+   <p>• Wynik porównujemy z <b>rozkładem chi-kwadrat</b> o k − 1 stopniach swobody. Dlatego Jamovi podpisuje go jako <b>χ²</b>.</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-top:2.6em"><svg class="plot" id="chiPlot" viewBox="0 0 560 330" role="img" aria-label="Rozkład chi-kwadrat z dwoma stopniami swobody"></svg>
+   <p class="hint" style="text-align:center">rozkład χ²(2): pole na prawo od H = 6,52 to p = 0,038</p></div>
+ </div></div>
+</section>
+
+<section class="slide" data-title="Kruskal-Wallis: procedura">
+ <div class="inner"><div class="two" style="align-items:start">
+  <div style="display:flex;flex-direction:column;gap:12px;font-size:.95em">
+   <h2>Test Kruskala-Wallisa: procedura</h2>
+   <p><b>1.</b> Sprawdzamy, czy możemy wykonać analizę wariancji parametryczną (normalność rozkładu w grupach, jednorodność wariancji).</p>
+   <p><b>2.</b> Jeżeli dane się do niej nie nadają (np. skala porządkowa, wyniki odstające), wykonujemy test Kruskala-Wallisa.</p>
+   <p><b>3.</b> Wykonujemy analizę główną: <b>χ², df, p i ε²</b>.</p>
+   <p><b>4.</b> Gdy wynik jest istotny, wykonujemy porównania parami metodą <b>DSCF</b> (Dwass-Steel-Critchlow-Fligner).</p>
+   <p><b>5.</b> Raportujemy wynik.</p>
+  </div>
+  <div class="box s-yellow" style="display:flex;flex-direction:column;gap:12px;margin-top:2.6em">
+   <h3 style="font-family:var(--f-display);font-weight:400;font-size:1.3em">Siła efektu: epsilon-kwadrat</h3>
+   <p>ε² interpretujemy tak samo jak eta-kwadrat: jaką część zróżnicowania (rang) wyjaśnia zmienna niezależna.</p>
+   <p>0,01 – mały efekt<br>0,06 – średni efekt<br>0,14 – duży efekt</p>
+  </div>
+ </div></div>
+</section>
+
+<section class="slide" data-title="Kruskal-Wallis: wyniki">
+ <div class="inner">
+  <h2>Kruskal-Wallis: wyniki w Jamovi</h2>
+  <div class="two" style="align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+   <div style="display:flex;flex-direction:column;gap:14px">
+    <p class="hint">Test Kruskala-Wallisa</p>
+    <table class="jt"><thead><tr><th></th><th>χ²</th><th>df</th><th>p</th><th>ε²</th></tr></thead><tbody><tr><td>Wyniki z egzaminów</td><td>6.52</td><td>2</td><td>0.038</td><td>0.284</td></tr></tbody></table>
+    <p style="font-size:.9em">Wynik jest <b>istotny statystycznie</b>. Rodzaj szkoły różnicuje wyniki z egzaminów, a efekt jest duży (ε² = 0,28).</p>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:14px">
+    <p class="hint">Porównania parami (DSCF)</p>
+    <table class="jt"><thead><tr><th></th><th></th><th>W</th><th>p</th></tr></thead><tbody>
+     <tr><td>Szkoła A</td><td>Szkoła B</td><td>−1.11</td><td>0.710</td></tr><tr><td>Szkoła A</td><td>Szkoła C</td><td>1.94</td><td>0.357</td></tr><tr><td><b>Szkoła B</b></td><td><b>Szkoła C</b></td><td><b>3.79</b></td><td><b>0.020</b></td></tr></tbody></table>
+    <p style="font-size:.9em">Istotna różnica wystąpiła <b>tylko między szkołami B i C</b> (p = 0,020).</p>
+   </div>
+  </div>
+  <p class="box s-green" style="font-size:.92em"><b>Zapis:</b> χ²(2) = 6,52; p = 0,038; ε² = 0,28. Uczniowie szkoły C uzyskali wyższe wyniki niż uczniowie szkoły B.</p>
+ </div>
+</section>
+
+<section class="slide" data-title="Test Friedmana">
+ <div class="inner">
+  <h2>Test Friedmana (3 i więcej pomiarów)</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Osiem osób uczy się słówek trzema metodami. Rangujemy wyniki <b>osobno u każdej osoby</b> (1 – najgorsza metoda, 3 – najlepsza) i sumujemy rangi metod.</p>
+    <div class="lbl">Przewaga metody C <output id="frO"></output></div><input type="range" id="frS" min="-2" max="6" step="0.5" value="2" aria-label="Przewaga metody C">
+    <div class="meter"><div class="mbox" id="frBox"><span>test Friedmana</span><span class="big" id="frQ" style="font-size:1.2em">–</span></div></div>
+    <div class="verdict" id="frV"></div>
+   </div>
+   <div><table class="jt" id="frT" style="width:100%;font-size:.8em"></table></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Friedman: procedura i wyniki">
+ <div class="inner">
+  <h2>Test Friedmana: procedura i wyniki</h2>
+  <div class="two" style="align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+   <div style="display:flex;flex-direction:column;gap:10px;font-size:.88em">
+    <p><b>1.</b> Sprawdzamy założenia analizy wariancji z powtarzanym pomiarem.</p>
+    <p><b>2.</b> Jeżeli dane się do niej nie nadają, wykonujemy test Friedmana.</p>
+    <p><b>3.</b> Analiza główna: <b>χ², df i p</b>. Siłę efektu można opisać współczynnikiem W Kendalla, ale Jamovi go nie podaje, więc go nie stosujemy.</p>
+    <p><b>4.</b> Porównania parami testem <b>Durbina-Conovera</b>.</p>
+    <p><b>5.</b> Raportujemy wynik razem ze statystykami opisowymi (mediany albo średnie), żeby było wiadomo, który pomiar jest najwyżej.</p>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:12px">
+    <p class="hint">Test Friedmana</p>
+    <table class="jt"><thead><tr><th></th><th>χ²</th><th>df</th><th>p</th></tr></thead><tbody><tr><td></td><td>20.0</td><td>2</td><td>&lt; .001</td></tr></tbody></table>
+    <p class="hint">Porównania parami (test Durbina-Conovera)</p>
+    <table class="jt"><thead><tr><th></th><th></th><th>Statystyka</th><th>p</th></tr></thead><tbody>
+     <tr><td>Metoda A</td><td>Metoda B</td><td>Inf</td><td>&lt; .001</td></tr><tr><td>Metoda A</td><td>Metoda C</td><td>Inf</td><td>&lt; .001</td></tr><tr><td>Metoda B</td><td>Metoda C</td><td>Inf</td><td>&lt; .001</td></tr></tbody></table>
+    <p class="box s-green" style="font-size:.85em"><b>Zapis:</b> χ²(2) = 20,00; p &lt; 0,001. Wszystkie porównania parami były istotne (p &lt; 0,001).</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Laboratorium: trzy testy">
+ <div class="inner">
+  <h2>Laboratorium: Fisher, Welch i Kruskal-Wallis</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Komputer 3000 razy losuje <b>trzy grupy</b> i liczy, jak często każdy test daje p &lt; 0,05.</p>
+    <div><b>Gotowe scenariusze</b></div><div class="chips" id="l3Pre"></div>
+    <div><b>Świat</b></div><div class="chips" id="l3H"></div>
+    <div><b>Kształt populacji</b></div><div class="chips" id="l3Pop"></div>
+    <div class="lbl">Osób w grupie (średnio) <output id="l3NO"></output></div><input type="range" id="l3N" min="5" max="60" step="1" value="20" aria-label="Liczebność grupy">
+    <div><b>Wariancje i liczebności grup</b></div><div class="chips" id="l3V"></div><p class="hint" style="font-size:.85em">„nierówne”: najmniejsza grupa ma 3 razy większe SD</p>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:10px"><svg class="plot" id="l3Plot" viewBox="0 0 760 330" role="img" aria-label="Odsetek wyników istotnych dla trzech testów"></svg><div class="verdict" id="l3Vd"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Jaki test wybrać?">
+ <div class="inner">
+  <h2>Jaki test wybrać? Kliknij swoją sytuację</h2>
+  <div class="lab" style="grid-template-columns:minmax(16em,1fr) minmax(0,1fr)">
+   <div class="ctrl">
+    <div><b>Schemat badania</b></div><div class="chips" id="chD"></div>
+    <div><b>Zmienna zależna</b></div><div class="chips" id="chS"></div>
+    <div><b>Wyniki odstające, których nie można usunąć</b></div><div class="chips" id="chO"></div>
+    <div><b>Normalność (Shapiro-Wilk)</b></div><div class="chips" id="chN"></div>
+    <div><b id="chLl">Test Levene'a</b></div><div class="chips" id="chL"></div>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="mbox" id="chBox" style="font-size:1em"><span>wybierz</span><span class="big" id="chT" style="font-size:1.5em">–</span></div>
+    <p class="path" id="chP"></p>
+    <div class="verdict" id="chV"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Zagraj: który test?">
+ <div class="inner">
+  <h2>Zagraj: F Fishera, F Welcha czy Kruskal-Wallis?</h2>
+  <p style="font-size:.9em">Kliknij odpowiedź przy każdym badaniu. Twój wynik: <b id="q1S" style="font-family:var(--f-display);font-weight:400;font-size:1.3em;color:var(--red)">0 / 6</b></p>
+  <div class="hypo qwide" id="q1" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:12px"></div>
+ </div>
+</section>
+
+<section class="slide" data-title="Zagraj: Kruskal-Wallis czy Friedman?">
+ <div class="inner">
+  <h2>Zagraj: Kruskal-Wallis czy Friedman?</h2>
+  <p style="font-size:.9em">Wszystkie badania mają zmienną zależną na skali porządkowej. Grupy niezależne czy te same osoby? Twój wynik: <b id="q2S" style="font-family:var(--f-display);font-weight:400;font-size:1.3em;color:var(--red)">0 / 6</b></p>
+  <div class="hypo qwide" id="q2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:12px"></div>
+ </div>
+</section>
+
+<section class="slide" data-title="Jak opisać wynik?">
+ <div class="inner">
+  <h2>Jak opisać wynik?</h2>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;font-size:.84em">
+   <p class="box s-yellow"><b>ANOVA Welcha.</b> Test Levene'a był istotny, F(2, 87) = 4,44; p = 0,015, dlatego zastosowano analizę wariancji Welcha. Grupy nie różniły się istotnie poziomem wrogości, F(2; 53,53) = 0,80; p = 0,456.</p>
+   <p class="box s-red"><b>Kruskal-Wallis.</b> Rodzaj szkoły istotnie różnicował wyniki z egzaminu, χ²(2) = 6,52; p = 0,038; ε² = 0,28. Porównania parami (DSCF) wykazały, że uczniowie szkoły C mieli wyższe wyniki niż uczniowie szkoły B (p = 0,020).</p>
+   <p class="box s-green"><b>Friedman.</b> Metody uczenia się istotnie różniły się skutecznością, χ²(2) = 20,00; p &lt; 0,001. Wszystkie porównania parami (test Durbina-Conovera) były istotne (p &lt; 0,001).</p>
+  </div>
+  <p class="hint">Przy teście Kruskala-Wallisa i teście Friedmana podajemy też statystyki opisowe (mediany albo średnie), żeby było wiadomo, która grupa lub który pomiar jest najwyżej.</p>
+ </div>
+</section>
+<section class="slide" data-title="Do zapamiętania">
+ <div class="inner">
+  <h2>Do zapamiętania</h2>
+  <div class="cards3">
+   <div class="box s-yellow" style="display:flex;flex-direction:column;gap:8px"><h3 style="font-family:var(--f-display);font-weight:400;font-size:1.2em">Rangi</h3><p style="font-size:.86em">Kruskal-Wallis i Friedman zamieniają wyniki na <b>miejsca w kolejce</b>. Dzięki temu działają dla skal porządkowych i są odporne na wyniki odstające.</p></div>
+   <div class="box s-blue" style="display:flex;flex-direction:column;gap:8px"><h3 style="font-family:var(--f-display);font-weight:400;font-size:1.2em">Welch</h3><p style="font-size:.86em">Levene istotny → <b>ANOVA Welcha</b>, a nie test nieparametryczny. Welch nadal porównuje średnie. Można go używać jako testu domyślnego.</p></div>
+   <div class="box s-red" style="display:flex;flex-direction:column;gap:8px"><h3 style="font-family:var(--f-display);font-weight:400;font-size:1.2em">Odpowiedniki</h3><p style="font-size:.86em">Grupy niezależne → <b>Kruskal-Wallis</b> (porównania parami DSCF, siła efektu ε²). Powtarzany pomiar → <b>Friedman</b> (porównania parami Durbin-Conover).</p></div>
+  </div>
+  <p class="box s-green" style="font-size:.92em">Gdy dane spełniają założenia, testy parametryczne mają <b>większą moc</b>. Dlatego zawsze zaczynamy od nich.</p>
+ </div>
+</section>
+
+<section class="slide" data-title="Jamovi">
+ <div class="inner">
+  <h2>Welch, Kruskal-Wallis i Friedman w Jamovi</h2>
+  <div class="cards3">
+   <div class="box s-yellow" style="display:flex;flex-direction:column;gap:10px;font-size:.8em">
+    <h3 style="font-family:var(--f-display);font-weight:400;font-size:1.3em">ANOVA Welcha</h3>
+    <p class="path" style="font-size:.95em">Analizy → ANOVA → Jednoczynnikowa ANOVA</p>
+    <p>W części <b>Wariancje</b> zaznaczamy <b>Nie zakładaj równości (Welch)</b>. W <b>Weryfikacji założeń</b> zaznaczamy <b>Test homogeniczności</b> (Levene). Porównania parami: <b>Games-Howell</b>.</p>
+   </div>
+   <div class="box s-red" style="display:flex;flex-direction:column;gap:10px;font-size:.8em">
+    <h3 style="font-family:var(--f-display);font-weight:400;font-size:1.3em">Kruskal-Wallis</h3>
+    <p class="path" style="font-size:.95em">Analizy → ANOVA → Nieparametryczne: Jednoczynnikowa ANOVA</p>
+    <p><b>Zmienne zależne:</b> np. wynik z egzaminu. <b>Zmienna grupująca:</b> np. rodzaj szkoły. Zaznaczamy <b>Wielkość efektu</b> (ε²) i <b>Porównania parami DSCF</b>.</p>
+   </div>
+   <div class="box s-green" style="display:flex;flex-direction:column;gap:10px;font-size:.8em">
+    <h3 style="font-family:var(--f-display);font-weight:400;font-size:1.3em">Friedman</h3>
+    <p class="path" style="font-size:.95em">Analizy → ANOVA → Nieparametryczne: Powtarzane pomiary ANOVA</p>
+    <p><b>Pomiary:</b> przenosimy wszystkie pomiary, np. metoda A, B i C. Zaznaczamy <b>Porównania parami (Durbin-Conover)</b> i <b>Statystyki opisowe</b>.</p>
+   </div>
+  </div>
+  <p class="box s-blue" style="font-size:.88em">Normalność sprawdzamy jak zawsze: Eksploracja → Statystyki opisowe → Podziel według (osobno w każdej grupie albo osobno dla każdego pomiaru), zaznaczamy test Shapiro-Wilka.</p>
+ </div>
+</section>
+
+
+</div>
+<nav class="bar" aria-label="Nawigacja slajdów">
+ <button class="btn" type="button" id="prev" aria-label="Poprzedni slajd">←</button>
+ <div class="navdots" id="navdots"></div>
+ <button class="btn" type="button" id="fsDown" aria-label="Mniejsza czcionka">A−</button><button class="btn" type="button" id="fsUp" aria-label="Większa czcionka">A+</button>
+ <span class="count" id="count"></span>
+ <button class="btn" type="button" id="next" aria-label="Następny slajd">→</button>
+</nav>
+</div>
+
+<script>
+(function(){
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const slides=$$('.slide'); const N=slides.length; let cur=0;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const dots=$('#navdots');
+slides.forEach((s,i)=>{const b=document.createElement('button');b.className='navdot';b.type='button';b.title=(i+1)+'. '+s.dataset.title;b.setAttribute('aria-label',b.title);b.onclick=()=>go(i);dots.appendChild(b)});
+const seen=new Set();
+/* fit: shrink a slide that is taller than the screen, so nothing hides below the fold */
+function fit(s){const inner=s.querySelector('.inner');if(!inner)return;inner.style.zoom='';
+  if(document.documentElement.classList.contains('static'))return;
+  const cs=getComputedStyle(s);const avail=s.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const h=inner.scrollHeight; if(h>avail+2 && window.innerWidth>760){inner.style.zoom=Math.max(.72,avail/h)}}
+let fs=1;try{fs=parseFloat(localStorage.getItem('jamovi1-fs'))||1}catch(e){}
+function setFs(v){fs=Math.min(1.5,Math.max(.7,Math.round(v*100)/100));document.documentElement.style.setProperty('--fs',fs);try{localStorage.setItem('jamovi1-fs',fs)}catch(e){};fit(slides[cur])}
+setFs(fs);
+$('#fsUp').onclick=()=>setFs(fs+.1);$('#fsDown').onclick=()=>setFs(fs-.1);
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>fit(slides[cur]),120)});
+document.fonts&&document.fonts.ready.then(()=>fit(slides[cur]));
+function go(i,fromHash){
+  i=Math.max(0,Math.min(N-1,i)); const dir=i<cur;
+  slides.forEach((s,k)=>{s.classList.toggle('on',k===i);s.classList.toggle('back',k!==i&&k<i)});
+  seen.add(i); cur=i;
+  $$('.navdot').forEach((d,k)=>{d.classList.toggle('on',k===i);d.classList.toggle('seen',seen.has(k))});
+  $('#count').textContent=(i+1)+' / '+N;
+  $('#progress').style.width=((i+1)/N*100)+'%';
+  $('#prev').disabled=i===0; $('#next').disabled=i===N-1;
+  slides[i].scrollTop=0; fit(slides[i]);
+  if(!fromHash){const h='#s'+(i+1); if(location.hash!==h){try{history.replaceState(null,'',h)}catch(e){location.hash=h}}}
+}
+function fromHash(){const m=/^#s(\d+)$/.exec(location.hash); return m?parseInt(m[1],10)-1:0}
+window.addEventListener('hashchange',()=>go(fromHash(),true));
+$('#prev').onclick=()=>go(cur-1); $('#next').onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{
+  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1)}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}
+  else if(e.key==='Home')go(0); else if(e.key==='End')go(N-1);
+});
+let tx=null,ty=null;
+$('#stage').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('#stage').addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(cur+(dx<0?1:-1));tx=null},{passive:true});
+
+/* reveal buttons */
+$$('[data-reveal]').forEach(b=>b.addEventListener('click',()=>{const el=document.getElementById(b.dataset.reveal);el.hidden=!el.hidden;b.classList.toggle('sel',!el.hidden)}));
+
+
+/* ---- statystyka: rozkłady, losowanie, testy ---- */
+function lgamma(x){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);x-=1;let a=c[0];const t=x+g+0.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
+function betacf(x,a,b){const MAXIT=300,EPS=3e-14,FPMIN=1e-300;let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<FPMIN)d=FPMIN;d=1/d;let h=d;
+  for(let m=1;m<=MAXIT;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<EPS)break}return h}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betacf(x,a,b)/a:1-bt*betacf(1-x,b,a)/b}
+const tPdf=(t,df)=>Math.exp(lgamma((df+1)/2)-lgamma(df/2)-0.5*Math.log(df*Math.PI)-(df+1)/2*Math.log(1+t*t/df));
+const tP2=(t,df)=>ibeta(df/(df+t*t),df/2,0.5);            /* dwustronne p */
+const tP1=(t,df)=>t>=0?tP2(t,df)/2:1-tP2(t,df)/2;          /* jednostronne p (prawy ogon) */
+const fPdf=(x,d1,d2)=>x<=0?0:Math.exp(0.5*(d1*Math.log(d1*x)+d2*Math.log(d2)-(d1+d2)*Math.log(d1*x+d2))-Math.log(x)-(lgamma(d1/2)+lgamma(d2/2)-lgamma((d1+d2)/2)));
+const fSf=(x,d1,d2)=>x<=0?1:ibeta(d2/(d2+d1*x),d2/2,d1/2);
+const nPdf=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+function nSf(z){/* P(Z>z) */const t=1/(1+0.2316419*Math.abs(z));const d=0.3989422804014327*Math.exp(-z*z/2);
+  const p=d*t*(0.31938153+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?p:1-p}
+function tCrit(df,a){let lo=0,hi=50;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(tP2(m,df)>a)lo=m;else hi=m}return (lo+hi)/2}
+function fCrit(d1,d2,a){let lo=0,hi=200;for(let i=0;i<90;i++){const m=(lo+hi)/2;if(fSf(m,d1,d2)>a)lo=m;else hi=m}return (lo+hi)/2}
+
+/* generator z ziarnem: te same wyniki przy każdym otwarciu */
+function RNG(seed){let s=seed>>>0||1;const u=()=>{s+=0x6D2B79F5;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+  let spare=null;const n=()=>{if(spare!==null){const v=spare;spare=null;return v}let a,b,r;do{a=2*u()-1;b=2*u()-1;r=a*a+b*b}while(r>=1||r===0);const m=Math.sqrt(-2*Math.log(r)/r);spare=b*m;return a*m};
+  const gam=k=>{if(k<1)return gam(k+1)*Math.pow(u(),1/k);const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{x=n();v=1+c*x}while(v<=0);v=v*v*v;const uu=u();if(uu<1-0.0331*x*x*x*x||Math.log(uu)<0.5*x*x+d*(1-v+Math.log(v)))return d*v}};
+  return {u,n,gam}}
+
+/* populacje: każda ma średnią 0 i odchylenie standardowe 1 (H0 prawdziwa, gdy grupy losujemy z tej samej) */
+const POPS={
+  normal:{name:'normalny',draw:r=>r.n()},
+  skew:{name:'lekko skośny',draw:r=>(2*r.gam(4)-8)/4},                         /* chi²(8): skośność 1 */
+  exp:{name:'silnie skośny',draw:r=>-Math.log(1-r.u())-1},                      /* wykładniczy: skośność 2 */
+  logn:{name:'skrajnie skośny',draw:r=>(Math.exp(r.n())-1.6487212707)/2.1611974158}, /* log-normalny σ=1: skośność 6,2 */
+  heavy:{name:'grube ogony',draw:r=>{const z=r.n(),c=2*r.gam(1.5);return z/Math.sqrt(c/3)/Math.sqrt(3)}}, /* t(3) */
+  unif:{name:'płaski',draw:r=>(r.u()-0.5)*3.4641016151},
+  bimod:{name:'dwumodalny',draw:r=>((r.u()<0.5?-1.5:1.5)+0.5*r.n())/1.5811388301},
+  outl:{name:'z wartościami odstającymi',draw:r=>(r.u()<0.05?5*r.n():r.n())/1.4832396974}
+};
+
+/* statystyki testowe */
+function meanVar(a){let m=0;for(const v of a)m+=v;m/=a.length;let s=0;for(const v of a)s+=(v-m)*(v-m);return [m,s/(a.length-1)]}
+function tStudent(a,b){const [m1,v1]=meanVar(a),[m2,v2]=meanVar(b),n1=a.length,n2=b.length;const sp=((n1-1)*v1+(n2-1)*v2)/(n1+n2-2);return {t:(m1-m2)/Math.sqrt(sp*(1/n1+1/n2)),df:n1+n2-2,m1,m2,s1:Math.sqrt(v1),s2:Math.sqrt(v2)}}
+function tWelch(a,b){const [m1,v1]=meanVar(a),[m2,v2]=meanVar(b),n1=a.length,n2=b.length;const q1=v1/n1,q2=v2/n2;return {t:(m1-m2)/Math.sqrt(q1+q2),df:(q1+q2)*(q1+q2)/(q1*q1/(n1-1)+q2*q2/(n2-1))}}
+function fFisher(G){const k=G.length;let N=0,gm=0;const mv=G.map(g=>{const r=meanVar(g);N+=g.length;gm+=r[0]*g.length;return r});gm/=N;
+  let ssb=0,ssw=0;G.forEach((g,i)=>{ssb+=g.length*(mv[i][0]-gm)**2;ssw+=(g.length-1)*mv[i][1]});return {F:(ssb/(k-1))/(ssw/(N-k)),d1:k-1,d2:N-k}}
+function fWelch(G){const k=G.length;const mv=G.map(meanVar);const w=G.map((g,i)=>g.length/mv[i][1]);const W=w.reduce((a,b)=>a+b,0);
+  const mw=w.reduce((s,wi,i)=>s+wi*mv[i][0],0)/W;const A=w.reduce((s,wi,i)=>s+wi*(mv[i][0]-mw)**2,0)/(k-1);
+  const L=w.reduce((s,wi,i)=>s+(1-wi/W)**2/(G[i].length-1),0);const B=1+2*(k-2)*L/(k*k-1);return {F:A/B,d1:k-1,d2:(k*k-1)/(3*L)}}
+function mannU(a,b){const all=a.map(v=>[v,0]).concat(b.map(v=>[v,1])).sort((x,y)=>x[0]-y[0]);let R1=0;all.forEach((e,i)=>{if(!e[1])R1+=i+1});
+  const n1=a.length,n2=b.length,U1=n1*n2+n1*(n1+1)/2-R1;const mu=n1*n2/2,sd=Math.sqrt(n1*n2*(n1+n2+1)/12);return {U1,U:Math.min(U1,n1*n2-U1),z:(U1-mu)/sd}}
+/* dokładny rozkład U przy H0: liczba ułożeń rang dających każdą wartość U */
+function uCounts(n1,n2){const memo=new Map();const f=(a,b)=>{const key=a+','+b;if(memo.has(key))return memo.get(key);let r;
+  if(a===0||b===0){r=[1]}else{const x=f(a-1,b),y=f(a,b-1);r=new Array(a*b+1).fill(0);x.forEach((c,u)=>r[u+b]+=c);y.forEach((c,u)=>r[u]+=c)}memo.set(key,r);return r};return f(n1,n2)}
+/* ANOVA z powtarzanym pomiarem (k pomiarów) + epsilon Greenhouse'a-Geissera z próby */
+function rmAnova(X){const n=X.length,k=X[0].length;let gm=0;const cm=new Array(k).fill(0),rm=X.map(r=>{let s=0;r.forEach((v,j)=>{s+=v;cm[j]+=v});gm+=s;return s/k});
+  gm/=n*k;cm.forEach((v,j)=>cm[j]=v/n);let ssc=0,sse=0;cm.forEach(v=>ssc+=n*(v-gm)**2);
+  X.forEach((r,i)=>r.forEach((v,j)=>{const e=v-rm[i]-cm[j]+gm;sse+=e*e}));const d1=k-1,d2=(k-1)*(n-1);
+  /* kowariancja i podwójnie scentrowana macierz -> epsilon */
+  const S=[];for(let a=0;a<k;a++){S.push([]);for(let b=0;b<k;b++){let s=0;X.forEach(r=>s+=(r[a]-cm[a])*(r[b]-cm[b]));S[a].push(s/(n-1))}}
+  const rmS=S.map(r=>r.reduce((x,y)=>x+y,0)/k),gS=rmS.reduce((x,y)=>x+y,0)/k;let tr=0,tr2=0;
+  for(let a=0;a<k;a++)for(let b=0;b<k;b++){const c=S[a][b]-rmS[a]-rmS[b]+gS;if(a===b)tr+=c;tr2+=c*c}
+  const eps=Math.min(1,Math.max(1/(k-1),tr*tr/((k-1)*tr2)));return {F:(ssc/d1)/(sse/d2),d1,d2,eps}}
+
+/* format liczb po polsku */
+const pl=(x,d=2)=>Number(x).toFixed(d).replace('.',',');
+const plp=p=>p<0.001?'< 0,001':pl(p,3);
+/* ---- dodatkowe: odwrotność rozkładu normalnego, Shapiro-Wilk, Levene, Mauchly, ANOVA ---- */
+function invNorm(p){const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-7.784894002430293e-03,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[7.784695709041462e-03,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const pl=0.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  q=p-0.5;r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+function shapiro(x){const n=x.length;if(n<3)return {W:NaN,p:NaN};const y=[...x].sort((a,b)=>a-b);const m=[];for(let i=1;i<=n;i++)m.push(invNorm((i-0.375)/(n+0.25)));
+  let mm=0;m.forEach(v=>mm+=v*v);const u=1/Math.sqrt(n);const a=new Array(n).fill(0);
+  const an=-2.706056*u**5+4.434685*u**4-2.071190*u**3-0.147981*u*u+0.221157*u+m[n-1]/Math.sqrt(mm);
+  let phi;if(n>5){const an1=-3.582633*u**5+5.682633*u**4-1.752461*u**3-0.293762*u*u+0.042981*u+m[n-2]/Math.sqrt(mm);
+    phi=(mm-2*m[n-1]**2-2*m[n-2]**2)/(1-2*an*an-2*an1*an1);for(let i=2;i<n-2;i++)a[i]=m[i]/Math.sqrt(phi);a[n-1]=an;a[0]=-an;a[n-2]=an1;a[1]=-an1}
+  else{phi=(mm-2*m[n-1]**2)/(1-2*an*an);for(let i=1;i<n-1;i++)a[i]=m[i]/Math.sqrt(phi);a[n-1]=an;a[0]=-an}
+  if(n===3){a[0]=-Math.SQRT1_2;a[1]=0;a[2]=Math.SQRT1_2}
+  let mean=0;y.forEach(v=>mean+=v);mean/=n;let ss=0,num=0;y.forEach((v,i)=>{ss+=(v-mean)**2;num+=a[i]*v});const W=Math.min(1,num*num/ss);
+  let p;if(n===3){p=Math.max(0,Math.min(1,6/Math.PI*(Math.asin(Math.sqrt(W))-Math.asin(Math.sqrt(0.75)))))}
+  else if(n<=11){const g=0.459*n-2.273,w=-Math.log(g-Math.log(1-W)),mu=0.5440-0.39978*n+0.025054*n*n-0.0006714*n**3,s=Math.exp(1.3822-0.77857*n+0.062767*n*n-0.0020322*n**3);p=nSf((w-mu)/s)}
+  else{const l=Math.log(n),w=Math.log(1-W),mu=0.0038915*l**3-0.083751*l*l-0.31082*l-1.5861,s=Math.exp(0.0030302*l*l-0.082676*l-0.4803);p=nSf((w-mu)/s)}
+  return {W,p}}
+/* ---- korelacje ---- */
+function ranks(a){const idx=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]);const r=new Array(a.length);
+  for(let i=0;i<idx.length;){let j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;const av=(i+j)/2+1;for(let k=i;k<=j;k++)r[idx[k][1]]=av;i=j+1}return r}
+function pearson(x,y){const n=x.length;let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i]}mx/=n;my/=n;let sxy=0,sxx=0,syy=0;
+  for(let i=0;i<n;i++){const a=x[i]-mx,b=y[i]-my;sxy+=a*b;sxx+=a*a;syy+=b*b}return sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):NaN}
+const spearman=(x,y)=>pearson(ranks(x),ranks(y));
+/* istotność współczynnika korelacji: t = r·√(n−2)/√(1−r²), df = n − 2 (tak liczy Jamovi) */
+function corP(r,n){if(!isFinite(r)||n<3)return NaN;if(Math.abs(r)>=1)return 0;const t=r*Math.sqrt((n-2)/(1-r*r));return tP2(Math.abs(t),n-2)}
+const corT=(r,n)=>r*Math.sqrt((n-2)/(1-r*r));
+/* para zmiennych o DOKŁADNIE zadanej korelacji w próbie */
+function exactPair(n,r,rng){const a=[],b=[];for(let i=0;i<n;i++){a.push(rng.n());b.push(rng.n())}
+  const st=v=>{let m=0;v.forEach(x=>m+=x);m/=v.length;let s=0;v.forEach(x=>s+=(x-m)**2);s=Math.sqrt(s);return v.map(x=>(x-m)/s)};
+  const z1=st(a);let z2=st(b);let d=0;for(let i=0;i<n;i++)d+=z1[i]*z2[i];z2=st(z2.map((v,i)=>v-d*z1[i]));
+  const k=Math.sqrt(Math.max(0,1-r*r));return [z1.map(v=>v*Math.sqrt(n)),z1.map((v,i)=>(r*v+k*z2[i])*Math.sqrt(n))]}
+const mi=x=>String(x).replace('-','−');
+const pls=(x,d=2)=>mi(pl(Math.abs(x)<0.5*Math.pow(10,-d)?0:x,d));
+/* opis siły związku (Cohen 1988) */
+const sila=r=>{const a=Math.abs(r);return a<0.1?'brak lub znikomy':a<0.3?'słaby':a<0.5?'umiarkowany':'silny'};
+function levene(G){const Z=G.map(g=>{const m=g.reduce((a,b)=>a+b,0)/g.length;return g.map(v=>Math.abs(v-m))});const o=fFisher(Z);return {F:o.F,d1:o.d1,d2:o.d2,p:fSf(o.F,o.d1,o.d2)}}
+
+/* ================= aplikacja ================= */
+const STATIC=document.documentElement.classList.contains('static');
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+const C={blue:'#1f78c8',green:'#22a447',red:'#e3201b',yellow:'#ffc21a',ink:'#111',bar:'#f5c86a',barS:'#d9a43a',soft:'#4a4a4a',grid:'#ebe8ee'};
+const byId=id=>document.getElementById(id);
+
+/* ---------- uruchamianie przy wejściu na slajd ---------- */
+const ENTER={};let started=new Set();
+function onEnter(i,f){(ENTER[i]=ENTER[i]||[]).push(f)}
+function fireEnter(i){if(started.has(i))return;started.add(i);(ENTER[i]||[]).forEach(f=>f())}
+const _go=go;go=function(i,h){_go(i,h);fireEnter(cur);fit(slides[cur])};
+const slideNo=sel=>slides.indexOf(document.querySelector(sel).closest('.slide'));
+
+/* ---------- wykres rozkładu ---------- */
+function plot(svg,o){
+  svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height;
+  const L=o.left??58,R=W-(o.right??18),T=o.top??18,B=H-(o.bottom??58);
+  const sx=x=>L+(x-o.xmin)/(o.xmax-o.xmin)*(R-L),sy=y=>B-Math.min(y,o.ymax*1.04)/o.ymax*(B-T);
+  const cid='c'+Math.random().toString(36).slice(2);const cp=el('clipPath',{id:cid},el('defs',{},svg));el('rect',{x:L,y:T-4,width:R-L,height:B-T+4},cp);
+  const g=el('g',{'clip-path':`url(#${cid})`},null);
+  (o.xticks||[]).forEach(t=>el('line',{x1:sx(t),x2:sx(t),y1:T,y2:B,stroke:C.grid,'stroke-width':1.5},svg));
+  if(o.hist){const h=o.hist;h.dens.forEach((d,i)=>{if(d<=0)return;const a=h.x0+i*h.bw;const hl=o.hiBin&&o.hiBin(a+h.bw/2);
+    el('rect',{x:sx(a)+.5,y:sy(d),width:Math.max(1,sx(a+h.bw)-sx(a)-1),height:B-sy(d),fill:hl?'#ffb3ad':(o.histColor||C.bar),stroke:hl?C.red:C.barS,'stroke-width':1},g)})}
+  (o.shade||[]).forEach(s=>{let d=`M${sx(s.a)} ${B}`;const n=120;for(let i=0;i<=n;i++){const x=s.a+(s.b-s.a)*i/n;d+=` L${sx(x)} ${sy(s.f(x))}`}d+=` L${sx(s.b)} ${B} Z`;el('path',{d,fill:s.color||'#ffb3ad',opacity:s.op??0.85},g)});
+  (o.curves||[]).forEach(c=>{let d='';const n=360;for(let i=0;i<=n;i++){const x=o.xmin+(o.xmax-o.xmin)*i/n;const y=c.f(x);if(!isFinite(y))continue;d+=(d?'L':'M')+sx(x).toFixed(1)+' '+sy(y).toFixed(1)}
+    el('path',{d,fill:'none',stroke:c.color||C.blue,'stroke-width':c.w||5,'stroke-dasharray':c.dash||'',opacity:c.op??1,'stroke-linejoin':'round'},g)});
+  svg.appendChild(g);
+  (o.vlines||[]).forEach(v=>{el('line',{x1:sx(v.x),x2:sx(v.x),y1:T+(v.top||0),y2:B,stroke:v.color||C.red,'stroke-width':v.w||4,'stroke-dasharray':v.dash||''},svg);
+    if(v.label)el('text',{x:sx(v.x)+(v.anchor==='end'?-8:8),y:T+22+(v.dy||0),'text-anchor':v.anchor||'start','font-size':v.fs||22,'font-weight':700,fill:v.color||C.red},svg,v.label)});
+  el('line',{x1:L,x2:R,y1:B,y2:B,stroke:C.ink,'stroke-width':3},svg);
+  (o.xticks||[]).forEach(t=>el('text',{x:sx(t),y:B+28,'text-anchor':'middle','font-size':o.tfs||21},svg,String(t).replace('.',',').replace('-','−')));
+  if(o.xlab)el('text',{x:(L+R)/2,y:H-6,'text-anchor':'middle','font-size':o.lfs||22,'font-weight':700},svg,o.xlab);
+  (o.dots||[]).forEach(d=>el('circle',{cx:sx(d.x),cy:sy(d.y),r:d.r||7,fill:C.red,stroke:'#fff','stroke-width':2},svg));
+  (o.texts||[]).forEach(t=>el('text',{x:t.x,y:t.y,'text-anchor':t.anchor||'start','font-size':t.fs||22,'font-weight':700,fill:t.color||C.ink},svg,t.s));
+  return {sx,sy,L,R,T,B};
+}
+function histo(vals,x0,x1,bw){const n=Math.round((x1-x0)/bw);const c=new Array(n).fill(0);let tot=0;for(const v of vals){tot++;const i=Math.floor((v-x0)/bw);if(i>=0&&i<n)c[i]++}return {x0,bw,dens:c.map(k=>tot?k/(tot*bw):0)}}
+const tickRange=(a,b,s)=>{const r=[];for(let x=Math.ceil(a/s)*s;x<=b+1e-9;x+=s)r.push(+x.toFixed(6));return r};
+function sliderSync(id,out,fmt){const s=byId(id),o=byId(out);const f=()=>{o.textContent=fmt?fmt(+s.value):s.value};s.addEventListener('input',f);f();return s}
+function chips(box,items,cur,onPick){box.innerHTML='';items.forEach(([k,lab])=>{const b=document.createElement('button');b.type='button';b.className='btn'+(k===cur?' sel':'');b.textContent=lab;b.dataset.k=k;
+  b.onclick=()=>{[...box.children].forEach(x=>x.classList.toggle('sel',x===b));onPick(k)};box.appendChild(b)})}
+function popMini(svg,key){const r=RNG(99);const v=[];for(let i=0;i<30000;i++)v.push(POPS[key].draw(r));const h=histo(v,-3.5,6,0.125);
+  const mx=Math.max(...h.dens);plot(svg,{xmin:-3.5,xmax:6,ymax:mx,hist:h,left:6,right:6,top:6,bottom:8,histColor:'#9cc7ef'})}
+function skewness(v){let m=0;v.forEach(x=>m+=x);m/=v.length;let s2=0,s3=0;v.forEach(x=>{const d=x-m;s2+=d*d;s3+=d*d*d});s2/=v.length;s3/=v.length;return s3/Math.pow(s2,1.5)}
+
+
+/* ---------- wykres punktowy ---------- */
+function scat(svg,o){
+  svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height;
+  const L=o.left??78,R=W-(o.right??22),T=o.top??20,B=H-(o.bottom??64);
+  const sx=x=>L+(x-o.xmin)/(o.xmax-o.xmin)*(R-L),sy=y=>B-(y-o.ymin)/(o.ymax-o.ymin)*(B-T);
+  const ix=px=>o.xmin+(px-L)/(R-L)*(o.xmax-o.xmin),iy=py=>o.ymin+(B-py)/(B-T)*(o.ymax-o.ymin);
+  (o.xticks||[]).forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:T,y2:B,stroke:C.grid,'stroke-width':1.5},svg);el('text',{x:sx(t),y:B+26,'text-anchor':'middle','font-size':o.tfs||19},svg,mi(String(t).replace('.',',')))});
+  (o.yticks||[]).forEach(t=>{el('line',{x1:L,x2:R,y1:sy(t),y2:sy(t),stroke:C.grid,'stroke-width':1.5},svg);el('text',{x:L-10,y:sy(t)+6,'text-anchor':'end','font-size':o.tfs||19},svg,mi(String(t).replace('.',',')))});
+  el('line',{x1:L,x2:R,y1:B,y2:B,stroke:C.ink,'stroke-width':3},svg);el('line',{x1:L,x2:L,y1:T,y2:B,stroke:C.ink,'stroke-width':3},svg);
+  if(o.xlab)el('text',{x:(L+R)/2,y:H-8,'text-anchor':'middle','font-size':o.lfs||20,'font-weight':700},svg,o.xlab);
+  if(o.ylab)el('text',{x:18,y:(T+B)/2,'text-anchor':'middle','font-size':o.lfs||20,'font-weight':700,transform:`rotate(-90 18 ${(T+B)/2})`},svg,o.ylab);
+  const cid='c'+Math.random().toString(36).slice(2);const cp=el('clipPath',{id:cid},el('defs',{},svg));el('rect',{x:L,y:T,width:R-L,height:B-T},cp);
+  const g=el('g',{'clip-path':`url(#${cid})`},svg);
+  if(o.line){const [a,b]=o.line;el('line',{x1:sx(o.xmin),x2:sx(o.xmax),y1:sy(a+b*o.xmin),y2:sy(a+b*o.xmax),stroke:o.lineColor||C.red,'stroke-width':4,opacity:.85},g)}
+  if(o.guide!=null){const i=o.guide;el('line',{x1:sx(o.x[i]),x2:sx(o.x[i]),y1:sy(o.y[i]),y2:B,stroke:C.red,'stroke-width':2.5,'stroke-dasharray':'7 6'},g);el('line',{x1:L,x2:sx(o.x[i]),y1:sy(o.y[i]),y2:sy(o.y[i]),stroke:C.red,'stroke-width':2.5,'stroke-dasharray':'7 6'},g)}
+  const pts=o.x.map((x,i)=>{const hl=o.hl===i||(o.hlSet&&o.hlSet.has(i));const c=el('circle',{cx:sx(x),cy:sy(o.y[i]),r:hl?(o.r||8)+4:(o.r||8),fill:hl?C.red:(o.color||C.blue),'fill-opacity':hl?1:(o.op??0.75),stroke:hl?C.ink:'#fff','stroke-width':hl?3:1.5,class:'pt'},g);
+    if(o.onPick){c.addEventListener('mouseenter',()=>o.onPick(i));c.addEventListener('click',()=>o.onPick(i))}return c});
+  (o.labels||[]).forEach(l=>el('text',{x:sx(l.x)+(l.dx||10),y:sy(l.y)+(l.dy||-10),'font-size':l.fs||17,'font-weight':700,'text-anchor':l.anchor||'start',fill:l.color||C.ink},svg,l.s));
+  (o.texts||[]).forEach(t=>el('text',{x:t.x,y:t.y,'text-anchor':t.anchor||'start','font-size':t.fs||22,'font-weight':700,fill:t.color||C.ink},svg,t.s));
+  return {sx,sy,ix,iy,pts,L,R,T,B};
+}
+function linfit(x,y){const n=x.length;let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i]}mx/=n;my/=n;let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2}const b=sxy/sxx;return [my-b*mx,b]}
+const nice=(lo,hi,step)=>[Math.floor(lo/step)*step,Math.ceil(hi/step)*step];
+function svgPt(svg,ev){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+
+
+const fr=(a,b)=>`<mfrac displaystyle="true"><mrow>${a}</mrow><mrow>${b}</mrow></mfrac>`,mn=x=>`<mn>${x}</mn>`,sq=(a,b)=>`<msup><mn>${a}</mn><mn>${b}</mn></msup>`;
+const pp=p=>p<0.001?'< 0,001':'= '+pl(p,3);
+const tSf=(t,df)=>t>=0?tP2(t,df)/2:1-tP2(-t,df)/2;
+const nCdf=x=>1-nSf(x);
+
+/* ---- testy nieparametryczne ---- */
+function gammaP(a,x){if(x<=0)return 0;if(x<a+1){let s=1/a,t=s;for(let n=1;n<300;n++){t*=x/(a+n);s+=t;if(t<s*1e-15)break}return s*Math.exp(-x+a*Math.log(x)-lgamma(a))}
+  let b=x+1-a,c=1e300,d=1/b,h=d;for(let i=1;i<300;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break}
+  return 1-Math.exp(-x+a*Math.log(x)-lgamma(a))*h}
+const chiSf=(x,df)=>1-gammaP(df/2,x/2);
+const chiPdf=(x,df)=>x<=0?0:Math.exp((df/2-1)*Math.log(x)-x/2-(df/2)*Math.log(2)-lgamma(df/2));
+function chiCrit(df,a){let lo=0,hi=200;for(let i=0;i<90;i++){const m=(lo+hi)/2;if(chiSf(m,df)>a)lo=m;else hi=m}return (lo+hi)/2}
+function rankAll(v){const idx=v.map((x,i)=>[x,i]).sort((a,b)=>a[0]-b[0]);const r=new Array(v.length);const ties=[];let i=0;
+  while(i<idx.length){let j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;const av=(i+j)/2+1;for(let k=i;k<=j;k++)r[idx[k][1]]=av;if(j>i)ties.push(j-i+1);i=j+1}return {r,ties}}
+function kruskal(G){const all=[].concat(...G);const N=all.length;const {r,ties}=rankAll(all);let off=0,S=0;const mr=[];
+  G.forEach(g=>{let s=0;for(let i=0;i<g.length;i++)s+=r[off+i];off+=g.length;S+=s*s/g.length;mr.push(s/g.length)});
+  let H=12/(N*(N+1))*S-3*(N+1);const T=ties.reduce((a,t)=>a+t*t*t-t,0);if(T)H/=1-T/(N*N*N-N);
+  const df=G.length-1;return {H,df,p:chiSf(H,df),eps2:H/(N-1),meanRanks:mr,N}}
+function friedman(X){const n=X.length,k=X[0].length;const R=new Array(k).fill(0);let T=0;
+  X.forEach(row=>{const o=rankAll(row);o.r.forEach((v,j)=>R[j]+=v);o.ties.forEach(t=>T+=t*t*t-t)});
+  let Q=12/(n*k*(k+1))*R.reduce((a,b)=>a+b*b,0)-3*n*(k+1);Q/=1-T/(n*k*(k*k-1));
+  return {Q,df:k-1,p:chiSf(Q,k-1),meanRanks:R.map(v=>v/n),W:Q/(n*(k-1))}}
+function wilcoxonSR(a,b){const d=a.map((v,i)=>v-b[i]).filter(v=>v!==0);const n=d.length;const {r,ties}=rankAll(d.map(Math.abs));
+  let Wp=0;d.forEach((v,i)=>{if(v>0)Wp+=r[i]});const mu=n*(n+1)/4;let s2=n*(n+1)*(2*n+1)/24-ties.reduce((a,t)=>a+t*t*t-t,0)/48;
+  const z=(Wp-mu)/Math.sqrt(s2);const rrb=(Wp-(n*(n+1)/2-Wp))/(n*(n+1)/2);return {W:Wp,z,p:2*nSf(Math.abs(z)),n,rrb}}
+function mannW(a,b){const all=a.concat(b);const {r,ties}=rankAll(all);let R1=0;for(let i=0;i<a.length;i++)R1+=r[i];const n1=a.length,n2=b.length,N=n1+n2;
+  const U1=R1-n1*(n1+1)/2;const T=ties.reduce((s,t)=>s+t*t*t-t,0);const sd=Math.sqrt(n1*n2/12*((N+1)-T/(N*(N-1))));const z=(U1-n1*n2/2)/sd;
+  return {U:Math.min(U1,n1*n2-U1),U1,z,p:2*nSf(Math.abs(z)),rrb:1-2*U1/(n1*n2),R1,R2:N*(N+1)/2-R1}}
+
+/* ================= talia: testy nieparametryczne ================= */
+const pv=p=>p<0.001?'< 0,001':'= '+pl(p,3);
+const PALG=[C.blue,C.red,C.green];
+
+/* ---------- 1. grafika tytułowa: podium z rangami ---------- */
+(function(){const svg=byId('titleArt');
+  [[30,150,'2',C.blue],[120,90,'1',C.red],[210,190,'3',C.green]].forEach(([x,y,t,c])=>{
+    el('rect',{x,y,width:82,height:240-y,fill:c,stroke:C.ink,'stroke-width':4},svg);
+    el('text',{x:x+41,y:y+52,'text-anchor':'middle','font-size':46,'font-family':'Titan One, sans-serif',fill:'#fff'},svg,t)});
+  el('line',{x1:10,x2:310,y1:240,y2:240,stroke:C.ink,'stroke-width':5},svg);
+  [[71,118],[161,58],[251,158]].forEach(([x,y])=>{el('circle',{cx:x,cy:y-14,r:12,fill:C.ink},svg);el('rect',{x:x-12,y:y-2,width:24,height:6,rx:3,fill:C.ink},svg)})})();
+
+/* ---------- 3. rangi a wynik odstający ---------- */
+(function(){const S=byId('rkS');const base=[170,175,177,181];
+  function draw(){const v=+S.value;byId('rkO').textContent=v+' cm';const all=base.concat([v]);const m=all.reduce((a,b)=>a+b)/5;
+    byId('rkM').textContent=pl(m,1)+' cm';
+    const svg=byId('rkPlot');svg.innerHTML='';const L=50,R=730,x0=165,x1=245;const sx=x=>L+(x-x0)/(x1-x0)*(R-L);
+    tickRange(170,240,10).forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:30,y2:200,stroke:C.grid,'stroke-width':1.5},svg);el('text',{x:sx(t),y:228,'text-anchor':'middle','font-size':19},svg,String(t))});
+    el('line',{x1:L,x2:R,y1:200,y2:200,stroke:C.ink,'stroke-width':3},svg);
+    el('text',{x:(L+R)/2,y:258,'text-anchor':'middle','font-size':20,'font-weight':700},svg,'wzrost (cm)');
+    all.forEach((x,i)=>{const c=i===4?C.red:C.blue;const bx=L+80+i*125;el('line',{x1:bx,x2:sx(x),y1:96,y2:140,stroke:c,'stroke-width':2,'stroke-dasharray':'4 4'},svg);el('circle',{cx:sx(x),cy:150,r:12,fill:c,stroke:'#fff','stroke-width':2},svg);
+      el('rect',{x:bx-20,y:56,width:40,height:40,fill:'#fff',stroke:c,'stroke-width':3},svg);el('text',{x:bx,y:85,'text-anchor':'middle','font-size':24,'font-weight':700,fill:c},svg,String(i+1))});
+    el('text',{x:L-40,y:84,'font-size':19,'font-weight':700,fill:C.soft},svg,'ranga');
+    el('line',{x1:sx(m),x2:sx(m),y1:120,y2:200,stroke:C.red,'stroke-width':4,'stroke-dasharray':'8 6'},svg);
+    el('text',{x:sx(m),y:290,'text-anchor':'middle','font-size':18,'font-weight':700,fill:C.red},svg,'średnia');
+    const V=byId('rkV');V.className='verdict '+(v>200?'warn':'good');
+    V.innerHTML=v>200?`Jedna osoba „ciągnie” średnią do ${pl(m,1)} cm, choć czworo z pięciorga ma mniej niż 182 cm. Rangi się nie zmieniły: ta osoba nadal ma po prostu rangę 5.`:'Rangą jest miejsce w kolejce: najniższa osoba ma rangę 1, najwyższa – rangę 5. Przesuń suwak w prawo.'}
+  S.addEventListener('input',draw);if(STATIC)S.value=213;draw()})();
+
+/* ---------- 7. laboratorium mocy: t vs U ---------- */
+(function(){const N=byId('pwN');let pop='normal';const R=2000;let job=0;
+  const PP=[['normal','normalny'],['exp','silnie skośny'],['heavy','grube ogony'],['outl','z wartościami odstającymi']];
+  function run(){const my=++job;const n=+N.value;byId('pwNO').textContent=n;popMini(byId('pwMini'),pop);
+    const r=RNG(777+n*13+pop.length*101);const P=POPS[pop].draw;let st=0,su=0,done=0;
+    function chunk(m){for(let it=0;it<m;it++){const a=new Array(n),b=new Array(n);for(let j=0;j<n;j++){a[j]=P(r);b[j]=P(r)+0.5}
+      const c3=new Array(n);for(let j=0;j<n;j++)c3[j]=P(r);const G=[a,c3,b.map(v=>v+0.1)];const f=fFisher(G);if(fSf(f.F,f.d1,f.d2)<.05)st++;if(kruskal(G).p<.05)su++}done+=m}
+    function show(){const svg=byId('pwPlot');svg.innerHTML='';const L=170,Rr=720;const sx=v=>L+v*(Rr-L);
+      [0,.2,.4,.6,.8,1].forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:30,y2:250,stroke:C.grid,'stroke-width':1.5},svg);el('text',{x:sx(t),y:276,'text-anchor':'middle','font-size':19},svg,Math.round(t*100)+'%')});
+      [[st/done,'ANOVA',C.blue,70],[su/done,'K-W',C.red,170]].forEach(([v,lab,c,y])=>{el('rect',{x:L,y,width:Math.max(2,sx(v)-L),height:62,fill:c,opacity:.85,stroke:C.ink,'stroke-width':2},svg);
+        el('text',{x:L-14,y:y+40,'text-anchor':'end','font-size':24,'font-weight':700,fill:c},svg,lab);el('text',{x:sx(v)+10,y:y+40,'font-size':24,'font-weight':700},svg,pl(100*v,1)+'%')});
+      el('line',{x1:L,x2:L,y1:30,y2:250,stroke:C.ink,'stroke-width':3},svg);
+      el('text',{x:(L+Rr)/2,y:310,'text-anchor':'middle','font-size':20,'font-weight':700},svg,'moc: odsetek badań, w których różnica została wykryta');
+      const V=byId('pwV');if(done<R){V.className='verdict';V.textContent='Trwa symulacja…';return}
+      const pt=st/done,pu=su/done,d=pt-pu;
+      if(Math.abs(d)<0.02){V.className='verdict good';V.innerHTML=`Oba testy wykrywają różnicę podobnie często (${pl(100*pt,0)}% i ${pl(100*pu,0)}%).`}
+      else if(d>0){V.className='verdict warn';V.innerHTML=`ANOVA jest mocniejsza: wykrywa różnicę w ${pl(100*pt,0)}% badań, Kruskal-Wallis w ${pl(100*pu,0)}%. Gdy założenia są spełnione, test nieparametryczny <b>niepotrzebnie traci moc</b>.`}
+      else{V.className='verdict good';V.innerHTML=`Tu wygrywa Kruskal-Wallis: ${pl(100*pu,0)}% wobec ${pl(100*pt,0)}% dla ANOVA. Wyniki odstające i grube ogony <b>zawyżają wariancję</b>, a rangi są na nie odporne.`}
+      if(!STATIC)fit(slides[cur])}
+    if(STATIC){chunk(R);show();return}
+    const step=()=>{if(my!==job)return;chunk(Math.min(100,R-done));show();if(done<R)requestAnimationFrame(step)};step()}
+  chips(byId('pwPop'),PP,pop,k=>{pop=k;run()});let deb;N.addEventListener('input',()=>{byId('pwNO').textContent=N.value;clearTimeout(deb);deb=setTimeout(run,150)});
+  byId('pwNO').textContent=N.value;onEnter(slideNo('#pwPlot'),run)})();
+
+/* ---------- Kruskal-Wallis krok po kroku ---------- */
+(function(){const P=[...byId('uSteps').querySelectorAll('p[data-k]')];let k=STATIC?4:0;
+  const G={A:[8,10,12],B:[7,9,15],C:[14,16,18]};const col={A:C.blue,B:C.red,C:C.green};
+  function draw(){P.forEach((p,i)=>p.style.opacity=i<=k?1:.18);const svg=byId('uPlot');svg.innerHTML='';
+    if(k===0){['A','B','C'].forEach((g,gi)=>{const y=60+gi*100,c=col[g];el('text',{x:30,y:y+10,'font-size':30,'font-weight':700,fill:c},svg,g);
+        G[g].forEach((v,i)=>{el('rect',{x:110+i*120,y:y-35,width:90,height:70,fill:'#fff',stroke:c,'stroke-width':4},svg);el('text',{x:155+i*120,y:y+12,'text-anchor':'middle','font-size':32,'font-weight':700},svg,String(v))})});return}
+    const all=[];for(const g in G)G[g].forEach(v=>all.push([v,g]));all.sort((x,y)=>x[0]-y[0]);const RS={A:0,B:0,C:0};
+    all.forEach(([v,g],i)=>{const c=col[g];const x=12+i*69;RS[g]+=i+1;
+      el('rect',{x,y:60,width:60,height:66,fill:k>=2?({A:'#e6f1fb',B:'#fdeeee',C:'#e8f6ec'})[g]:'#fff',stroke:c,'stroke-width':4},svg);
+      el('text',{x:x+30,y:104,'text-anchor':'middle','font-size':28,'font-weight':700},svg,String(v));
+      el('text',{x:x+30,y:44,'text-anchor':'middle','font-size':22,'font-weight':700,fill:c},svg,g);
+      if(k>=2){el('circle',{cx:x+30,cy:175,r:25,fill:c},svg);el('text',{x:x+30,y:185,'text-anchor':'middle','font-size':26,'font-weight':700,fill:'#fff'},svg,String(i+1))}});
+    if(k>=2)el('text',{x:12,y:232,'font-size':20,'font-weight':700,fill:C.soft},svg,'rangi');
+    if(k>=3)['A','B','C'].forEach((g,gi)=>el('text',{x:12+gi*170,y:285,'font-size':26,'font-weight':700,fill:col[g]},svg,`R(${g}) = ${RS[g]}`));
+    if(k>=4)el('text',{x:12,y:330,'font-size':28,'font-weight':700,fill:C.ink},svg,'H = 4,27; p = 0,118')}
+  if(byId('uNext')){byId('uNext').onclick=()=>{k=Math.min(4,k+1);draw()};byId('uReset').onclick=()=>{k=0;draw()}}
+  draw()})();
+
+/* ---------- ANOVA Welcha ---------- */
+(function(){const S=byId('wlS');const z=(n,seed)=>{const r=RNG(seed);const v=[];for(let i=0;i<n;i++)v.push(r.n());let m=0;v.forEach(x=>m+=x);m/=n;let s=0;v.forEach(x=>s+=(x-m)**2);s=Math.sqrt(s/(n-1));return v.map(x=>(x-m)/s)};
+  const Z=[z(10,31),z(20,32),z(40,33)],M=[50,52,55];
+  function draw(){const s1=+S.value;byId('wlO').textContent=pl(s1,1);const G=Z.map((v,i)=>v.map(x=>M[i]+(i===0?s1:5)*x));
+    const L=levene(G),f=fFisher(G),w=fWelch(G),pf=fSf(f.F,f.d1,f.d2),pw=fSf(w.F,w.d1,w.d2);
+    byId('wlLv').innerHTML=`F = ${pl(L.F,2)}; p ${pv(L.p)}`;byId('wlL').className='mbox '+(L.p<.05?'bad':'good');
+    byId('wlF').innerHTML=`F(2, 67) = ${pl(f.F,2)}<br>p ${pv(pf)}`;byId('wlW').innerHTML=`F(2; ${pl(w.d2,2)}) = ${pl(w.F,2)}<br>p ${pv(pw)}`;
+    const svg=byId('wlPlot');svg.innerHTML='';const Lx=110,R=740,x0=10,x1=100;const sx=x=>Lx+(x-x0)/(x1-x0)*(R-Lx);
+    tickRange(10,100,10).forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:10,y2:255,stroke:C.grid,'stroke-width':1.5},svg);el('text',{x:sx(t),y:282,'text-anchor':'middle','font-size':18},svg,String(t))});
+    const r=RNG(9);G.forEach((v,gi)=>{const y=50+gi*80,c=PALG[gi];const m=M[gi],s=gi===0?s1:5;
+      el('rect',{x:sx(Math.max(x0,m-s)),y:y-32,width:sx(Math.min(x1,m+s))-sx(Math.max(x0,m-s)),height:64,fill:c,opacity:.13},svg);
+      v.forEach(x=>{if(x>x0&&x<x1)el('circle',{cx:sx(x),cy:y+(r.u()-.5)*44,r:6,fill:c,'fill-opacity':.75,stroke:'#fff','stroke-width':1},svg)});
+      el('line',{x1:sx(m),x2:sx(m),y1:y-36,y2:y+36,stroke:C.ink,'stroke-width':4},svg);
+      el('text',{x:8,y:y+2,'font-size':19,'font-weight':700,fill:c},svg,'grupa '+(gi+1));el('text',{x:8,y:y+22,'font-size':15,fill:C.soft},svg,'n = '+v.length)});
+    el('line',{x1:Lx,x2:R,y1:255,y2:255,stroke:C.ink,'stroke-width':3},svg);
+    el('text',{x:(Lx+R)/2,y:312,'text-anchor':'middle','font-size':18,'font-weight':700},svg,'kreska = średnia, jasny pas = średnia ± 1 SD');
+    const V=byId('wlV');V.className='verdict '+(L.p<.05?'warn':'good');
+    V.innerHTML=L.p<.05?`Levene <b>istotny</b>: wariancje się różnią, więc odczytujemy <b>F Welcha</b> (p ${pv(pw)}). F Fishera daje tu p ${pv(pf)} i przy małej, rozstrzelonej grupie może się mylić.`:`Levene <b>nieistotny</b>: wariancje są podobne, więc odczytujemy klasyczny <b>F Fishera</b>. Oba testy dają tu podobne p.`}
+  S.addEventListener('input',draw);if(STATIC)S.value=12;draw()})();
+
+/* ---------- 12. Kruskal-Wallis ---------- */
+(function(){const S=byId('kwS');let out=false;
+  const A=[62,70,55,74,66,58,81,68],B=[60,52,65,57,49,63,71,54],C0=[75,80,69,88,72,77,64,84];
+  function draw(){const sh=+S.value;byId('kwO').textContent=pls(sh,0)+' pkt';const Cc=C0.map(v=>v+sh);const Bb=out?B.slice(0,7).concat([20]):B;
+    const G=[A,Bb,Cc];const k=kruskal(G);const f=fFisher(G);const pf=fSf(f.F,f.d1,f.d2);
+    byId('kwH').innerHTML=`χ²(2) = ${pl(k.H,2)}<br>p ${pv(k.p)}; ε² = ${pl(k.eps2,2)}`;byId('kwBox').className='mbox '+(k.p<.05?'good':'bad');
+    byId('kwF').innerHTML=`F(2, 21) = ${pl(f.F,2)}<br>p ${pv(pf)}`;
+    const all=[].concat(...G);const rr=rankAll(all).r;
+    const svg=byId('kwPlot');svg.innerHTML='';const L=120,R=740,x0=15,x1=100;const sx=x=>L+(x-x0)/(x1-x0)*(R-L);
+    tickRange(20,100,10).forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:10,y2:270,stroke:C.grid,'stroke-width':1.5},svg);el('text',{x:sx(t),y:296,'text-anchor':'middle','font-size':18},svg,String(t))});
+    el('line',{x1:L,x2:R,y1:270,y2:270,stroke:C.ink,'stroke-width':3},svg);el('text',{x:(L+R)/2,y:330,'text-anchor':'middle','font-size':19,'font-weight':700},svg,'wynik z egzaminu (liczby nad kropkami = rangi)');
+    let off=0;G.forEach((g,gi)=>{const y=55+gi*82,c=PALG[gi];el('text',{x:10,y:y+8,'font-size':21,'font-weight':700,fill:c},svg,'Szkoła '+'ABC'[gi]);
+      el('text',{x:10,y:y+32,'font-size':16,fill:C.soft},svg,'śr. ranga '+pl(k.meanRanks[gi],1));
+      const pts=g.map((v,i)=>[sx(Math.max(x0,v)),rr[off+i]]).sort((p,q)=>p[0]-q[0]);const lastAt=[-99,-99,-99];
+      pts.forEach(([x,r])=>{let lv=0;while(lv<2&&x-lastAt[lv]<24)lv++;lastAt[lv]=x;
+        el('circle',{cx:x,cy:y+12,r:9,fill:c,stroke:'#fff','stroke-width':1.5},svg);
+        el('text',{x,y:y-4-lv*17,'text-anchor':'middle','font-size':14,'font-weight':700,fill:c},svg,pl(r,r%1?1:0))});off+=g.length});
+    const V=byId('kwV');V.className='verdict '+(k.p<.05?'good':'warn');
+    V.innerHTML=(k.p<.05?`Średnie rangi szkół wyraźnie się różnią – wynik istotny (p ${pv(k.p)}).`:`Średnie rangi szkół są zbliżone – wynik nieistotny (p ${pv(k.p)}).`)+
+      (out?` Uczeń z wynikiem 20 mocno zmienia ANOVA, a w teście Kruskala-Wallisa po prostu dostaje rangę 1.`:'')}
+  chips(byId('kwOut'),[['0','bez wyników odstających'],['1','jeden uczeń z B ma 20 pkt']],'0',k=>{out=k==='1';draw()});
+  S.addEventListener('input',draw);draw()})();
+
+/* ---------- 13. rozkład chi-kwadrat ---------- */
+(function(){const f=x=>chiPdf(x,2);plot(byId('chiPlot'),{xmin:0,xmax:12,ymax:.52,xticks:tickRange(0,12,2),xlab:'χ²(2)',curves:[{f}],shade:[{a:6.52,b:12,f}],
+  vlines:[{x:6.52,color:C.red,w:4,label:'H = 6,52'},{x:chiCrit(2,.05),color:'#888',dash:'8 6',w:3}]})})();
+
+/* ---------- 16. Friedman ---------- */
+(function(){const S=byId('frS');const base=[14,11,17,9,15,12,18,10];const nz=[[0,1,-1],[1,-1,0],[-1,0,2],[0,2,-1],[2,-1,1],[-1,1,0],[1,0,-2],[0,-2,1]];
+  function draw(){const e=+S.value;byId('frO').textContent=pls(e,1)+' pkt';
+    const X=base.map((b,i)=>[b+nz[i][0]*1.3,b+0.5*e+nz[i][1]*1.3,b+e+nz[i][2]*1.3].map(v=>Math.round(v*2)/2));
+    const fr=friedman(X);byId('frQ').innerHTML=`χ²(2) = ${pl(fr.Q,2)}<br>p ${pv(fr.p)}`;byId('frBox').className='mbox '+(fr.p<.05?'good':'bad');
+    const bg=['#fff','#fde9a8','#f5b84a'];let h='<thead><tr><th>Osoba</th><th>Metoda A</th><th>Metoda B</th><th>Metoda C</th></tr></thead><tbody>';
+    const RS=[0,0,0];X.forEach((row,i)=>{const r=rankAll(row).r;r.forEach((v,j)=>RS[j]+=v);
+      h+=`<tr><td>${i+1}</td>`+row.map((v,j)=>`<td style="background:${bg[Math.round(r[j])-1]||'#fff'}">${pl(v,v%1?1:0)} <small style="color:${C.soft}">(${pl(r[j],r[j]%1?1:0)})</small></td>`).join('')+'</tr>'});
+    h+=`<tr><td><b>Suma rang</b></td>${RS.map(v=>`<td><b>${pl(v,v%1?1:0)}</b></td>`).join('')}</tr></tbody>`;byId('frT').innerHTML=h;
+    const V=byId('frV');V.className='verdict '+(fr.p<.05?'good':'warn');
+    V.innerHTML=fr.p<.05?`U większości osób ta sama metoda jest najlepsza, więc sumy rang mocno się różnią (p ${pv(fr.p)}).`:`Kolejność metod zmienia się z osoby na osobę, sumy rang są podobne (p ${pv(fr.p)}).`}
+  S.addEventListener('input',draw);if(STATIC)S.value=6;draw()})();
+
+/* ---------- 19. laboratorium: Fisher, Welch, Kruskal-Wallis ---------- */
+(function(){const st={pop:'normal',n:20,v:'eq',h:'h0'};const R=3000;let job=0;const N=byId('l3N');
+  const PRE=[{name:'A. wszystko w porządku',set:{pop:'normal',n:20,v:'eq',h:'h0'}},{name:'B. nierówne wariancje i grupy',set:{pop:'normal',n:20,v:'uneq',h:'h0'}},
+    {name:'C. skośne, małe grupy',set:{pop:'exp',n:8,v:'eq',h:'h0'}},{name:'D. skośne, różnica istnieje',set:{pop:'exp',n:15,v:'eq',h:'h1'}}];
+  function sync(){N.value=st.n;byId('l3NO').textContent=st.n;
+    [['l3H','h'],['l3Pop','pop'],['l3V','v']].forEach(([id,key])=>[...byId(id).children].forEach(b=>b.classList.toggle('sel',b.dataset.k===st[key])))}
+  function run(){const my=++job;sync();const r=RNG(4242+st.n*17+(st.v==='uneq'?5:0)+(st.h==='h1'?99:0)+st.pop.length*7);const P=POPS[st.pop].draw;
+    const ns=st.v==='uneq'?[Math.max(3,Math.round(st.n*0.4)),st.n,Math.round(st.n*1.6)]:[st.n,st.n,st.n];const sd=st.v==='uneq'?[3,1,1]:[1,1,1];
+    const sh=st.h==='h1'?[0,0,0.7]:[0,0,0];let c=[0,0,0],done=0;
+    function chunk(m){for(let it=0;it<m;it++){const G=ns.map((n,g)=>{const a=new Array(n);for(let j=0;j<n;j++)a[j]=sd[g]*P(r)+sh[g];return a});
+      const f=fFisher(G),w=fWelch(G);if(fSf(f.F,f.d1,f.d2)<.05)c[0]++;if(fSf(w.F,w.d1,w.d2)<.05)c[1]++;if(kruskal(G).p<.05)c[2]++}done+=m}
+    function show(){const svg=byId('l3Plot');svg.innerHTML='';const L=90,Rr=740,T=20,B=260;const pmax=Math.max(...c)/Math.max(1,done);const top=st.h==='h1'?1:Math.max(0.25,Math.ceil(pmax*1.2/0.05)*0.05);const sy=v=>B-Math.min(v,top)/top*(B-T);
+      const ticks=st.h==='h1'?[0,.2,.4,.6,.8,1]:tickRange(0,top+1e-9,top>0.3?0.1:0.05);
+      ticks.forEach(t=>{el('line',{x1:L,x2:Rr,y1:sy(t),y2:sy(t),stroke:C.grid,'stroke-width':1.5},svg);el('text',{x:L-10,y:sy(t)+6,'text-anchor':'end','font-size':18},svg,Math.round(t*100)+'%')});
+      const lab=['F Fishera','F Welcha','Kruskal-Wallis'],col=[C.blue,C.yellow,C.red];const bw=(Rr-L)/3;
+      c.forEach((v,i)=>{const p=v/Math.max(1,done);const x=L+i*bw+30;el('rect',{x,y:sy(p),width:bw-60,height:B-sy(p),fill:col[i],stroke:C.ink,'stroke-width':2.5},svg);
+        el('text',{x:x+(bw-60)/2,y:sy(p)-10,'text-anchor':'middle','font-size':24,'font-weight':700},svg,pl(100*p,1)+'%');
+        el('text',{x:x+(bw-60)/2,y:B+30,'text-anchor':'middle','font-size':21,'font-weight':700},svg,lab[i])});
+      if(st.h==='h0'){el('line',{x1:L,x2:Rr,y1:sy(.05),y2:sy(.05),stroke:C.green,'stroke-width':4,'stroke-dasharray':'10 7'},svg);el('text',{x:Rr,y:T+8,'text-anchor':'end','font-size':18,'font-weight':700,fill:C.green},svg,'zielona linia: 5%, tyle powinno być')}
+      el('line',{x1:L,x2:Rr,y1:B,y2:B,stroke:C.ink,'stroke-width':3},svg);
+      el('text',{x:(L+Rr)/2,y:322,'text-anchor':'middle','font-size':19,'font-weight':700},svg,st.h==='h0'?'fałszywe alarmy (różnicy w populacji nie ma)':'moc (różnica w populacji istnieje)');
+      const V=byId('l3Vd');if(done<R){V.className='verdict';V.textContent='Trwa symulacja…';return}
+      const p=c.map(v=>v/done);
+      if(st.h==='h1'){const b=p.indexOf(Math.max(...p));V.className='verdict good';V.innerHTML=`Najczęściej różnicę wykrywa <b>${lab[b]}</b> (${pl(100*p[b],0)}%).`+(b===2?' Przy silnie skośnych rozkładach rangi potrafią mieć większą moc niż średnie.':' Gdy rozkład jest normalny, testy parametryczne mają większą moc.')}
+      else{const bad=p.map((v,i)=>v>0.065||v<0.035?lab[i]:null).filter(Boolean);
+        V.className='verdict '+(bad.length?'bad':'good');
+        V.innerHTML=bad.length?`Mylą się: <b>${bad.join(', ')}</b>. `+(st.v==='uneq'?'Przy nierównych wariancjach i liczebnościach <b>tylko test Welcha</b> trzyma 5%. Kruskal-Wallis nie jest lekarstwem na nierówne wariancje!':'Odsetek fałszywych alarmów odbiega od 5%.'):'Wszystkie trzy testy trzymają ok. 5% fałszywych alarmów, więc ich wartościom p można ufać.'}
+      if(!STATIC)fit(slides[cur])}
+    if(STATIC){chunk(R);show();return}
+    const step=()=>{if(my!==job)return;chunk(Math.min(150,R-done));show();if(done<R)requestAnimationFrame(step)};step()}
+  chips(byId('l3Pre'),PRE.map((p,i)=>[String(i),p.name]),'-1',i=>{Object.assign(st,PRE[+i].set);run()});
+  chips(byId('l3H'),[['h0','różnicy nie ma'],['h1','różnica istnieje']],st.h,k=>{st.h=k;run()});
+  chips(byId('l3Pop'),[['normal','normalny'],['exp','silnie skośny']],st.pop,k=>{st.pop=k;run()});
+  chips(byId('l3V'),[['eq','równe'],['uneq','nierówne']],st.v,k=>{st.v=k;run()});
+  let deb;N.addEventListener('input',()=>{st.n=+N.value;byId('l3NO').textContent=st.n;clearTimeout(deb);deb=setTimeout(run,150)});
+  if(STATIC)Object.assign(st,PRE[1].set);sync();onEnter(slideNo('#l3Plot'),run)})();
+
+/* ---------- 20. jaki test wybrać ---------- */
+(function(){const s={d:'b3',sc:'q',o:'n',nm:'ok',l:'n'};
+  const T={
+    b3:{p:['ANOVA (F Fishera)','Analizy → ANOVA → Jednoczynnikowa ANOVA'],w:['ANOVA Welcha','Analizy → ANOVA → Jednoczynnikowa ANOVA → Nie zakładaj równości (Welch)'],np:['Test Kruskala-Wallisa','Analizy → ANOVA → Nieparametryczne: Jednoczynnikowa ANOVA']},
+    w3:{p:['ANOVA z powtarzanym pomiarem','Analizy → ANOVA → ANOVA z powtarzanymi pomiarami'],w:['ANOVA z poprawką Greenhouse\'a-Geissera','Analizy → ANOVA → ANOVA z powtarzanymi pomiarami → Sprawdzenie założeń → Greenhouse-Geisser'],np:['Test Friedmana','Analizy → ANOVA → Nieparametryczne: Powtarzane pomiary ANOVA']}};
+  function draw(){const t=T[s.d];const within=s.d[0]==='w';const lbl=byId('chLl');const lc=byId('chL');
+    lbl.textContent=s.d==='w2'?'Równość wariancji (nie dotyczy)':(within?'Test sferyczności Mauchly\'ego':'Test Levene\'a');lc.style.opacity=s.d==='w2'?.35:1;
+    let key,why;
+    if(s.sc==='o'){key='np';why='Zmienna zależna jest porządkowa, więc średnia nie ma sensu. To najważniejszy powód, żeby wybrać test nieparametryczny.'}
+    else if(s.o==='t'){key='np';why='Nie ma uzasadnienia, żeby usunąć wyniki odstające, a średnie i wariancje są na nie bardzo wrażliwe. Rangi nie.'}
+    else if(s.nm==='bad'){key='np';why='Rozkład wyraźnie odbiega od normalnego, a grupy są małe (poniżej ok. 30 osób), więc centralne twierdzenie graniczne nas nie chroni.'}
+    else if(s.l==='t'&&s.d!=='w2'){key='w';why=within?'Sferyczność jest naruszona, więc używamy poprawki Greenhouse\'a-Geissera (to nadal test parametryczny).':'Wariancje są nierówne, więc wybieramy <b>test Welcha</b>. To nadal test parametryczny, a nie powód do testu nieparametrycznego.'}
+    else{key='p';why='Założenia są w porządku, więc wybieramy test parametryczny. Ma on największą moc.'}
+    byId('chT').textContent=t[key][0];byId('chP').textContent=t[key][1];byId('chBox').className='mbox '+(key==='np'?'bad':key==='w'?'warn':'good');
+    byId('chBox').firstElementChild.textContent=key==='np'?'test nieparametryczny':key==='w'?'test parametryczny z poprawką':'test parametryczny';
+    const V=byId('chV');V.className='verdict '+(key==='np'?'bad':key==='w'?'warn':'good');V.innerHTML=why}
+  chips(byId('chD'),[['b3','3+ niezależnych grup'],['w3','3+ pomiarów tych samych osób']],s.d,k=>{s.d=k;draw()});
+  chips(byId('chS'),[['q','ilościowa'],['o','porządkowa']],s.sc,k=>{s.sc=k;draw()});
+  chips(byId('chO'),[['n','nie ma'],['t','są']],s.o,k=>{s.o=k;draw()});
+  chips(byId('chN'),[['ok','w porządku albo grupy ≥ 30'],['bad','naruszona i małe grupy']],s.nm,k=>{s.nm=k;draw()});
+  chips(byId('chL'),[['n','nieistotny'],['t','istotny']],s.l,k=>{s.l=k;draw()});draw()})();
+
+/* ---------- 21–22. quizy ---------- */
+function clickQuiz(box,Q,opts,score){let ok=0;
+  Q.forEach(([t,a,why])=>{const d=document.createElement('div');d.className='hq';d.innerHTML=`<span style="font-size:.85em">${t}</span><div class="chips">${opts.map(([k,l])=>`<button class="btn" type="button" data-a="${k}">${l}</button>`).join('')}</div><small></small>`;
+    const sm=d.querySelector('small');let answered=false;const pick=k=>{d.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('sel',b.dataset.a===k));const good=k===a;d.className='hq '+(good?'ok':'no');
+      sm.innerHTML=(good?'✔ Dobrze. ':'✘ Nie. ')+why;if(!answered){answered=true;if(good)ok++;if(score)score.textContent=ok+' / '+Q.length}};
+    d.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>pick(b.dataset.a));box.appendChild(d);if(STATIC)pick(a)})}
+clickQuiz(byId('q1'),[
+  ['Trzy grupy po 40 osób, samoocena (skala ilościowa), Shapiro-Wilk istotny w jednej grupie, Levene nieistotny.','P','Grupy są duże, więc centralne twierdzenie graniczne nas chroni. Zwykła ANOVA (F Fishera).'],
+  ['Trzy grupy po 35 osób, czas reakcji, Levene istotny (p = 0,01).','W','Nierówne wariancje → ANOVA Welcha, a nie test nieparametryczny.'],
+  ['Trzy grupy pacjentów oceniają ból na skali 1–5.','N','Skala porządkowa → test Kruskala-Wallisa.'],
+  ['Trzy grupy po 8 osób, rozkład wyraźnie skośny, Shapiro-Wilk istotny.','N','Bardzo małe grupy i nienormalny rozkład → test Kruskala-Wallisa.'],
+  ['Trzy grupy po 30 osób, dochód z jednym milionerem w próbie, którego nie można usunąć.','N','Nieusuwalny wynik odstający → test Kruskala-Wallisa.'],
+  ['Cztery grupy po 25 osób, inteligencja emocjonalna, normalność w porządku, Levene istotny.','W','Nierówne wariancje → ANOVA Welcha.']],[['P','F Fishera'],['W','F Welcha'],['N','Kruskal-Wallis']],byId('q1S'));
+clickQuiz(byId('q2'),[
+  ['Ból oceniany przez pacjentów trzech różnych szpitali.','K','Trzy niezależne grupy.'],
+  ['Nastrój tych samych osób rano, w południe i wieczorem.','F','Trzy pomiary tych samych osób.'],
+  ['Zadowolenie z pracy w czterech działach firmy.','K','Cztery niezależne grupy.'],
+  ['Ocena stresu tych samych studentów na początku, w środku i na końcu sesji.','F','Trzy pomiary tych samych osób.'],
+  ['Pozycja w rankingu sympatii uczniów z trzech różnych klas.','K','Trzy niezależne grupy.'],
+  ['Ocena trzech reklam przez tych samych badanych.','F','Te same osoby oceniają trzy reklamy.']],[['K','Kruskal-Wallis'],['F','Friedman']],byId('q2S'));
+
+if(STATIC){slides.forEach((s,i)=>fireEnter(i));
+  const shrink=()=>slides.forEach(s=>{const inner=s.querySelector('.inner');if(!inner)return;inner.style.zoom='';const avail=900-44-30-34;const h=inner.scrollHeight;if(h>avail)inner.style.zoom=Math.max(.6,avail/h)});
+  shrink();document.fonts&&document.fonts.ready.then(shrink)}
+go(fromHash(),true);
+})();
+</script>
+</body>
+</html>
