@@ -252,7 +252,7 @@ footer{border-top:6px solid var(--ink);padding-top:12px;display:flex;flex-wrap:w
  <div style="display:flex;flex-direction:column;gap:8px">
   <div class="eyebrow">Zaawansowana analiza statystyczna: analiza regresji</div>
   <h1>Pulpit: wielozmiennowa analiza regresji</h1>
-  <p style="max-width:74ch">Przepisz wyniki z Jamovi (tabele <b>Miary dopasowania modelu</b> i <b>Współczynniki modelu</b>) albo kliknij gotowy przykład. Pulpit sprawdzi model i założenia, uporządkuje predyktory według β, zbuduje równanie regresji i podpowie, jak opisać wynik.</p>
+  <p style="max-width:74ch">Przepisz wyniki z Jamovi (tabele <b>Miary dopasowania modelu</b> i <b>Współczynniki modelu</b>) albo kliknij gotowy przykład (ze zmiennymi psychologicznymi albo z psami Pani Haliny). Pulpit sprawdzi model i założenia, uporządkuje predyktory według β, zbuduje równanie regresji i podpowie, jak opisać wynik.</p>
   <div class="legend"><span><i style="background:var(--blue)"></i>model</span><span><i style="background:var(--yellow)"></i>predyktory</span><span><i style="background:var(--red)"></i>założenia</span><span><i style="background:var(--green)"></i>zapis</span></div>
  </div>
  <div class="credit"><b>mgr Michał Zięba</b><br>USWPS Poznań – materiały dydaktyczne</div>
@@ -300,6 +300,22 @@ footer{border-top:6px solid var(--ink);padding-top:12px;display:flex;flex-wrap:w
    <div class="card"><h3>Równanie regresji i przewidywanie</h3><div class="eq" id="eq"></div><div id="calc" class="calc"></div><div class="pred" id="pred"></div><div class="tipline">Wpisz wartości predyktorów, a pulpit policzy wartość przewidywaną. Przewiduj tylko w zakresie danych z próby.</div></div>
   </div>
 
+  <section class="ex" aria-labelledby="exH">
+   <div class="exhead"><div><div class="eyebrow">Ćwiczenia na żywo</div><h2 id="exH">Zadanie po zadaniu</h2></div><span class="score" id="chScore">0 / 6</span></div>
+   <div class="extabs" role="tablist" id="exTabs"></div>
+   <div class="exbody" role="tabpanel" id="exBody">
+    <div class="exgrid"><div class="excol">
+    <p class="extask" id="exTask"></p>
+    <div class="sl exsl"><div class="lbl"><span id="exSlL"></span> <output id="exSlO"></output></div><input type="range" id="exSl" aria-label="Suwak do zadania"></div>
+    <div class="exlive" id="exLive"></div>
+    <div class="row"><button class="btn" type="button" id="exHint">Podpowiedź</button><button class="btn" type="button" id="exNext">Następne zadanie →</button></div>
+    <p class="exhintbox" id="exHintBox" hidden></p>
+    <p class="exok" id="exOk" hidden></p>
+    </div>
+    <div class="card explot"><svg id="exSc" viewBox="0 0 560 380" role="img" aria-label="Wykres do ćwiczenia"></svg></div>
+    </div>
+   </div>
+  </section>
   <div class="readout"><h3>Jak to opisać?</h3><p id="desc"></p>
    <div class="apa"><span id="apa"></span><button class="btn" type="button" id="copy">Kopiuj</button></div></div>
  </div>
@@ -488,7 +504,7 @@ function scatter(svg,x,y,o){svg.innerHTML='';const W=+svg.viewBox.baseVal.width,
   const pts=x.map((v,i)=>el('circle',{cx:sx(v),cy:sy(y[i]),r:o.hl&&o.hl.has(i)?rr+3:rr,fill:o.hl&&o.hl.has(i)?COL.yellow:(o.c||COL.blue),'fill-opacity':.78,stroke:o.hl&&o.hl.has(i)?COL.ink:'#fff','stroke-width':o.hl&&o.hl.has(i)?2.5:1.5,class:'pt'},g));
   return {sx,sy,ix:px=>rx.lo+(px-L)/(R-L)*(rx.hi-rx.lo),iy:py=>ry.lo+(B-py)/(B-T)*(ry.hi-ry.lo),pts,rx,ry,L,R,T,B}}
 
-const PRE0=[["Psy: wzrost i karma", {"dv": "waga psa", "unit": "kg", "N": 60, "R2": 0.711, "RMSE": 3.81, "Cook": 0.1, "b0": -6.293, "rows": [["wzrost_cm", 0.113, 0.119, 0.195, 1.61, 0], ["karma_g", 0.046, 0.765, "<.001", 1.61, 0]], "adj": 0.701, "F": 70.04}], ["Psy: wiek i płeć", {"dv": "waga psa", "unit": "kg", "N": 60, "R2": 0.823, "RMSE": 2.978, "Cook": 0.093, "b0": -9.658, "rows": [["wzrost_cm", 0.116, 0.123, 0.097, 1.64, 0], ["karma_g", 0.047, 0.782, "<.001", 1.62, 0], ["wiek_lata", 0.048, 0.022, 0.708, 1.02, 0], ["samiec – samica", 4.75, "", "<.001", 1.0, 1]], "adj": 0.81, "F": 64.08}]];
+const PRE0=[["Satysfakcja z życia", {"dv": "satysfakcja z życia", "unit": "pkt", "N": 150, "R2": 0.399, "adj": 0.387, "F": 32.36, "RMSE": 4.058, "Cook": 0.069, "b0": -2.224, "rows": [["samoocena", 0.469, 0.431, "<.001", 1.28, 0], ["wsparcie", 0.164, 0.349, "<.001", 1.13, 0], ["optymizm", 0.076, 0.056, 0.463, 1.4, 0]]}], ["Lęk przed egzaminem", {"dv": "lęk przed egzaminem", "unit": "pkt", "N": 120, "R2": 0.472, "adj": 0.458, "F": 34.55, "RMSE": 4.996, "Cook": 0.058, "b0": 35.087, "rows": [["godziny_nauki", -0.607, -0.442, "<.001", 1.05, 0], ["perfekcjonizm", 0.586, 0.587, "<.001", 1.03, 0], ["płeć: kobieta – mężczyzna", 2.016, "", 0.034, 1.02, 1]]}], ["Objawy depresji", {"dv": "objawy depresji", "unit": "pkt", "N": 200, "R2": 0.454, "adj": 0.446, "F": 54.37, "RMSE": 4.904, "Cook": 0.05, "b0": 3.57, "rows": [["stres", 0.408, 0.379, "<.001", 1.22, 0], ["wsparcie", -0.136, -0.237, "<.001", 1.09, 0], ["ruminacje", 0.227, 0.317, "<.001", 1.14, 0]]}], ["Psy: wzrost i karma", {"dv": "waga psa", "unit": "kg", "N": 60, "R2": 0.711, "RMSE": 3.81, "Cook": 0.1, "b0": -6.293, "rows": [["wzrost_cm", 0.113, 0.119, 0.195, 1.61, 0], ["karma_g", 0.046, 0.765, "<.001", 1.61, 0]], "adj": 0.701, "F": 70.04}], ["Psy: wiek i płeć", {"dv": "waga psa", "unit": "kg", "N": 60, "R2": 0.823, "RMSE": 2.978, "Cook": 0.093, "b0": -9.658, "rows": [["wzrost_cm", 0.116, 0.123, 0.097, 1.64, 0], ["karma_g", 0.047, 0.782, "<.001", 1.62, 0], ["wiek_lata", 0.048, 0.022, 0.708, 1.02, 0], ["samiec – samica", 4.75, "", "<.001", 1.0, 1]], "adj": 0.81, "F": 64.08}]];
 /* ================= pulpit: analiza regresji ================= */
 function pill(ok,t,warn){return `<span class="pill ${ok?'g':warn?'y':'r'}">${t}</span>`}
 const num=s=>{if(s==null)return NaN;s=String(s).trim().replace(',','.').replace('−','-');if(!s)return NaN;if(/^</.test(s))return 0.0009;return +s};
@@ -563,16 +579,99 @@ function run(){
      (sigs.length?(sigs.length>1?` Istotnymi predyktorami były: ${sigs.map(sent).join(', ')}.`:` Istotnym predyktorem był ${sent(sigs[0])}.`):'')+(ns.length?(ns.length>1?` Nieistotne okazały się predyktory: ${ns.map(sent).join(', ')}.`:` Predyktor ${sent(ns[0])} nie był istotny.`):'')
     :`Przeprowadzono analizę regresji liniowej, w której zmienną zależną była zmienna „${dv}”. Model okazał się nieistotny statystycznie, <i>F</i>(${k}, ${df2}) = ${pl(F)}; ${fp(p)}; skorygowane <i>R</i>² = ${pls(adj)}.`;
 }
-function drawBeta(rows){const svg=$('betaSvg');svg.innerHTML='';const q=rows.filter(r=>!r.cat&&isFinite(r.beta));if(!q.length){el('text',{x:260,y:150,'text-anchor':'middle','font-size':16},svg,'Wpisz β dla predyktorów ilościowych.');return}
-  const L=150,R=455,T=16,rowH=Math.min(48,(260-T)/q.length);const mx=Math.max(.5,...q.map(r=>Math.abs(r.beta)));const lim=Math.ceil(mx*10)/10;const sx=v=>L+(v+lim)/(2*lim)*(R-L);
-  [-lim,-lim/2,0,lim/2,lim].forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:T,y2:T+q.length*rowH,stroke:'#e6e3ea','stroke-width':1.5},svg);el('text',{x:sx(t),y:T+q.length*rowH+20,'text-anchor':'middle','font-size':13},svg,pls(t,2))});
+function drawBeta(rows,svg=$('betaSvg')){svg.innerHTML='';const q=rows.filter(r=>!r.cat&&isFinite(r.beta));if(!q.length){el('text',{x:260,y:150,'text-anchor':'middle','font-size':16},svg,'Wpisz β dla predyktorów ilościowych.');return}
+  const VW=+svg.viewBox.baseVal.width,VH=+svg.viewBox.baseVal.height,big=VW>530;const L=big?170:150,R=VW-65,T=16,rowH=Math.min(big?64:48,(VH-50-T)/q.length);const FS=big?17:14;const mx=Math.max(.5,...q.map(r=>Math.abs(r.beta)));const lim=Math.ceil(mx*10)/10;const sx=v=>L+(v+lim)/(2*lim)*(R-L);
+  [-lim,-lim/2,0,lim/2,lim].forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:T,y2:T+q.length*rowH,stroke:'#e6e3ea','stroke-width':1.5},svg);el('text',{x:sx(t),y:T+q.length*rowH+22,'text-anchor':'middle','font-size':FS-1},svg,pls(t,2))});
   el('line',{x1:sx(0),x2:sx(0),y1:T-4,y2:T+q.length*rowH,stroke:'#111','stroke-width':2.5},svg);
   q.forEach((r,i)=>{const y=T+i*rowH+rowH*.2,h=rowH*.6;const s=isFinite(r.p)&&r.p<.05;const x0=sx(Math.min(0,r.beta)),w=Math.abs(sx(r.beta)-sx(0));
     el('rect',{x:x0,y,width:Math.max(2,w),height:h,fill:s?'var(--yellow)':'#fff',stroke:'#111','stroke-width':2.5},svg);
-    el('text',{x:L-8,y:y+h/2+5,'text-anchor':'end','font-size':14,'font-weight':700},svg,r.n.length>18?r.n.slice(0,17)+'…':r.n);
-    el('text',{x:r.beta>=0?sx(r.beta)+6:sx(r.beta)-6,y:y+h/2+5,'text-anchor':r.beta>=0?'start':'end','font-size':13},svg,pls(r.beta))})}
+    el('text',{x:L-8,y:y+h/2+5,'text-anchor':'end','font-size':FS,'font-weight':700},svg,r.n.length>18?r.n.slice(0,17)+'…':r.n);
+    el('text',{x:r.beta>=0?sx(r.beta)+6:sx(r.beta)-6,y:y+h/2+5,'text-anchor':r.beta>=0?'start':'end','font-size':FS-1},svg,pls(r.beta))})}
 function drawEq(rows,b0,dv){const e=$('eq');if(!isFinite(b0)||rows.some(r=>!isFinite(r.b))){e.innerHTML='<span class="tipline">Wpisz wyraz wolny i współczynniki b, żeby zobaczyć równanie.</span>';return}
   e.innerHTML=`${dv} = ${pls(b0,3)}${rows.map(r=>` ${r.b<0?'−':'+'} ${pl(Math.abs(r.b),3)} · ${r.n}`).join('')}`}
+
+
+/* ---------- regresja do zadań ---------- */
+function minv(A){const n=A.length;const M=A.map((r,i)=>[...r,...Array.from({length:n},(_,j)=>i===j?1:0)]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];if(Math.abs(d)<1e-12)return null;
+    for(let j=0;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];if(f)for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j]}}
+  return M.map(r=>r.slice(n))}
+const avg=a=>a.reduce((s,v)=>s+v,0)/a.length,sdOf=a=>{const m=avg(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1))};
+function ols(y,X,noVif){const n=y.length,k=X.length,p=k+1;const row=i=>[1,...X.map(c=>c[i])];
+  const XtX=Array.from({length:p},()=>new Array(p).fill(0)),Xty=new Array(p).fill(0);
+  for(let i=0;i<n;i++){const r=row(i);for(let a=0;a<p;a++){Xty[a]+=r[a]*y[i];for(let b=0;b<p;b++)XtX[a][b]+=r[a]*r[b]}}
+  const inv=minv(XtX);if(!inv)return null;const b=inv.map(r=>r.reduce((s,v,j)=>s+v*Xty[j],0));
+  const res=[];for(let i=0;i<n;i++){const r=row(i);res.push(y[i]-r.reduce((s,v,j)=>s+v*b[j],0))}
+  const my=avg(y),sst=y.reduce((s,v)=>s+(v-my)**2,0),sse=res.reduce((s,v)=>s+v*v,0),df2=n-p,mse=sse/df2;
+  const se=inv.map((r,i)=>Math.sqrt(r[i]*mse)),pv=b.map((v,i)=>tP2(Math.abs(v/se[i]),df2));
+  const R2=1-sse/sst,adj=1-(1-R2)*(n-1)/df2,F=(R2/k)/((1-R2)/df2),pF=fSf(F,k,df2),sy=sdOf(y);
+  const beta=X.map((c,j)=>b[j+1]*sdOf(c)/sy);
+  const vif=noVif?[]:X.map((c,j)=>{if(k<2)return 1;const m=ols(c,X.filter((_,q)=>q!==j),true);return m?1/(1-m.R2):NaN});
+  const cook=[];for(let i=0;i<n;i++){const r=row(i);let h=0;for(let a=0;a<p;a++)for(let c=0;c<p;c++)h+=r[a]*inv[a][c]*r[c];cook.push(res[i]**2/(p*mse)*h/(1-h)**2)}
+  return {b,p:pv,R2,adj,F,df1:k,df2,pF,beta,vif,cook}}
+const zs=(r,n)=>Array.from({length:n},()=>r.n());
+const ppx=p=>p<0.001?'&lt; 0,001':pl(p,3);
+const fitTxt=m=>`model: <i>F</i>(${m.df1}, ${m.df2}) = ${pl(m.F)}; <i>p</i> ${m.pF<.001?'&lt; 0,001':'= '+pl(m.pF,3)}; R² = ${pl(m.R2)}; skorygowane R² = ${pl(m.adj)}`;
+const sc=(a,m,s)=>a.map(v=>Math.round((m+s*v)*10)/10);
+
+/* ---------- zadanie po zadaniu ---------- */
+const TASKS=[
+ {t:'<b>Objawy depresji</b> (150 osób) przewidujemy na podstawie stresu i wsparcia społecznego. Ustaw siłę związku stresu z objawami depresji tak, żeby model wyjaśniał <b>co najmniej 30%</b> zmienności (skorygowane R² ≥ 0,30).',
+  hint:'Skorygowane R² rośnie, gdy predyktor silniej wiąże się ze zmienną zależną. Przesuń suwak w prawo.',
+  sl:{lab:'Siła związku stresu z depresją (β w populacji)',min:0,max:0.8,step:0.02,v:0.1,fmt:v=>pl(v,2)},
+  gen:v=>{const r=RNG(11),n=150,S=zs(r,n),W=zs(r,n).map((w,i)=>-.3*S[i]+Math.sqrt(.91)*w),e=zs(r,n);const Y=S.map((s,i)=>v*s-.25*W[i]+Math.sqrt(Math.max(.05,1-v*v-.0625))*e[i]);
+    return {Y:sc(Y,20,8),X:[sc(S,20,6),sc(W,60,11)],names:['stres','wsparcie'],plot:{type:'sc',xi:0,xl:'stres',yl:'objawy depresji'}}},
+  ok:m=>m.adj>=.30,learn:'Im silniej predyktory wiążą się ze zmienną zależną, tym większą część jej zmienności wyjaśnia model. W psychologii skorygowane R² = 0,30 to już całkiem dobry model.'},
+ {t:'<b>Satysfakcja z życia</b> (150 osób): samoocena i optymizm. Ustaw korelację optymizmu z samooceną tak, żeby optymizm <b>istotnie korelował</b> z satysfakcją, ale w modelu regresji <b>nie był istotnym predyktorem</b>.',
+  hint:'W populacji satysfakcja zależy tylko od samooceny. Optymizm może korelować z satysfakcją tylko „przez” samoocenę. Zwiększ korelację optymizmu z samooceną.',
+  sl:{lab:'Korelacja optymizmu z samooceną',min:0,max:0.9,step:0.02,v:0,fmt:v=>pl(v,2)},
+  gen:v=>{const r=RNG(22),n=150,S=zs(r,n),u=zs(r,n),e=zs(r,n);const O=S.map((s,i)=>v*s+Math.sqrt(1-v*v)*u[i]);const Y=S.map((s,i)=>.5*s+.85*e[i]);
+    return {Y:sc(Y,22,5),X:[sc(S,28,5),sc(O,14,4)],names:['samoocena','optymizm'],plot:{type:'beta'},extra:Ys=>{const rr=pearson(sc(O,14,4),Ys);return {r:rr,p:corP(rr,n)}}}},
+  ok:(m,G)=>G.ex.p<.05&&m.p[2]>=.05,live:(m,G)=>`optymizm a satysfakcja: <i>r</i> = ${pls(G.ex.r)}; <i>p</i> ${G.ex.p<.001?'&lt; 0,001':'= '+pl(G.ex.p,3)}<br>optymizm w modelu: β = ${pls(m.beta[1])}; <i>p</i> ${m.p[2]<.001?'&lt; 0,001':'= '+pl(m.p[2],3)}`,
+  learn:'Optymizm koreluje z satysfakcją tylko dlatego, że wiąże się z samooceną. Gdy porównujemy osoby o tej samej samoocenie, optymizm nie wnosi nic nowego. Tak samo było ze wzrostem psa i karmą.'},
+ {t:'<b>Objawy depresji</b> (80 osób): neurotyczność i lęk jako cecha. Zwiększaj korelację między tymi predyktorami, aż <b>VIF przekroczy 5</b>. Zobacz, co dzieje się z istotnością każdego z nich.',
+  hint:'VIF = 1 / (1 − r²). Żeby VIF przekroczył 5, korelacja między predyktorami musi być większa niż około 0,89.',
+  sl:{lab:'Korelacja neurotyczności z lękiem',min:0,max:0.97,step:0.01,v:0.3,fmt:v=>pl(v,2)},
+  gen:v=>{const r=RNG(33),n=80,N_=zs(r,n),u=zs(r,n),e=zs(r,n);const L=N_.map((x,i)=>v*x+Math.sqrt(1-v*v)*u[i]);const Y=N_.map((x,i)=>.25*x+.25*L[i]+.85*e[i]);
+    return {Y:sc(Y,15,6),X:[sc(N_,36,8),sc(L,40,9)],names:['neurotyczność','lęk jako cecha'],plot:{type:'beta'}}},
+  ok:m=>m.vif[0]>=5,live:m=>`VIF = ${pl(m.vif[0],2)}<br>neurotyczność: <i>p</i> ${m.p[1]<.001?'&lt; 0,001':'= '+pl(m.p[1],3)}; lęk: <i>p</i> ${m.p[2]<.001?'&lt; 0,001':'= '+pl(m.p[2],3)}`,
+  learn:'Przy silnej współliniowości model jako całość bywa istotny, a pojedyncze predyktory nie, bo trudno oddzielić, co każdy z nich wnosi sam od siebie. W takiej sytuacji można połączyć predyktory albo wybrać jeden z nich na podstawie teorii.'},
+ {t:'<b>Wynik egzaminu</b> (40 studentów) przewidujemy na podstawie godzin nauki. Dodawaj do modelu predyktory, które są czystym szumem, aż R² będzie <b>o co najmniej 0,10 większe</b> od skorygowanego R².',
+  hint:'Każdy dodatkowy predyktor podnosi R², a skorygowane R² karze za liczbę predyktorów. Przy małej próbie różnica szybko rośnie.',
+  sl:{lab:'Liczba losowych predyktorów',min:0,max:20,step:1,v:0,fmt:v=>String(v)},
+  gen:v=>{const r=RNG(44),n=40,X0=zs(r,n),e=zs(r,n);const noise=Array.from({length:20},()=>zs(r,n));const Y=X0.map((x,i)=>.5*x+.87*e[i]);
+    return {Y:sc(Y,60,12),X:[sc(X0,12,5),...noise.slice(0,v)],names:['godziny nauki',...noise.slice(0,v).map((_,i)=>'szum '+(i+1))],plot:{type:'beta'}}},
+  ok:m=>m.R2-m.adj>=.10,live:m=>`R² = ${pl(m.R2,3)}; skorygowane R² = ${pl(m.adj,3)}; różnica = ${pl(m.R2-m.adj,3)}`,
+  learn:'R² rośnie po dodaniu każdego predyktora, nawet przypadkowego. Skorygowane R² bierze poprawkę na liczbę predyktorów, dlatego w pracy podajemy właśnie je.'},
+ {t:'<b>Lęk przed egzaminem</b> (120 osób): godziny nauki i płeć (0 = mężczyzna, 1 = kobieta). Ustaw różnicę między kobietami a mężczyznami tak, żeby płeć była <b>istotnym predyktorem</b> (p &lt; 0,05), a różnica wynosiła <b>mniej niż 3 punkty</b>.',
+  hint:'Przy 120 osobach nawet niewielka różnica może być istotna. Szukaj wartości między 1,5 a 3.',
+  sl:{lab:'Różnica kobiety – mężczyźni w populacji (pkt)',min:0,max:8,step:0.25,v:0,fmt:v=>pl(v,2)},
+  gen:v=>{const r=RNG(55),n=120,X0=zs(r,n),e=zs(r,n);const K=Array.from({length:n},(_,i)=>i%2);const H=sc(X0,12,5).map(v=>Math.max(0,v));const Y=H.map((h,i)=>Math.round((50-.6*(h-12)+v*K[i]+4.5*e[i])*10)/10);
+    return {Y,X:[H,K],names:['godziny nauki','płeć'],plot:{type:'sc',xi:0,xl:'godziny nauki (żółte: kobiety)',yl:'lęk przed egzaminem',hl:new Set(K.map((k,i)=>k?i:-1).filter(i=>i>=0))},raw:true}},
+  ok:m=>m.p[2]<.05&&m.b[2]<3,live:m=>`płeć: <i>b</i> = ${pls(m.b[2])}; <i>p</i> ${m.p[2]<.001?'&lt; 0,001':'= '+pl(m.p[2],3)}`,
+  learn:'Przy predyktorze 0/1 współczynnik b to różnica między kobietami a mężczyznami przy tej samej liczbie godzin nauki. Istotna różnica nie musi być duża: zawsze podawaj jej wielkość.'},
+ {t:'<b>Wynik egzaminu</b> (40 studentów) a godziny nauki. Jedna osoba uczyła się aż 30 godzin. Ustaw jej wynik tak, żeby <b>dystans Cooka</b> tej osoby przekroczył 1.',
+  hint:'Na podstawie pozostałych osób model przewiduje dla niej około 90 punktów. Im dalej od tej wartości, tym większy dystans Cooka.',
+  sl:{lab:'Wynik osoby, która uczyła się 30 godzin',min:0,max:100,step:1,v:90,fmt:v=>v+' pkt'},
+  gen:v=>{const r=RNG(66),n=39,e=zs(r,n);const H=Array.from({length:n},()=>Math.round(2+r.u()*18));const Y=H.map((h,i)=>Math.round(30+1.5*h+6*e[i]));H.push(30);Y.push(v);
+    return {Y,X:[H],names:['godziny nauki'],plot:{type:'sc',xi:0,xl:'godziny nauki',yl:'wynik egzaminu',hl:new Set([n])},raw:true}},
+  ok:m=>m.cook[m.cook.length-1]>1,live:m=>`dystans Cooka tej osoby = ${pl(m.cook[m.cook.length-1],2)}; nachylenie b = ${pl(m.b[1],2)}`,
+  learn:'Jedna nietypowa osoba z dużym dystansem Cooka potrafi wyraźnie zmienić linię regresji. Taką obserwację trzeba sprawdzić: czy to błąd w danych, a jeśli nie, porównać wyniki z nią i bez niej.'}];
+let done=store.get('reg-tasks',[]),exI=0;const exS=$('exSl');
+function exTabs(){const box=$('exTabs');box.innerHTML='';TASKS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',i===exI);
+  b.className=done.includes(i)?'done':'';b.textContent=(done.includes(i)?'✓ ':'')+'Zadanie '+(i+1);b.onclick=()=>{exI=i;exShow()};box.appendChild(b)})}
+function exShow(){const T=TASKS[exI];exTabs();$('exTask').innerHTML=T.t;$('exHintBox').hidden=true;$('exHintBox').textContent=T.hint;$('exSlL').textContent=T.sl.lab;
+  exS.min=T.sl.min;exS.max=T.sl.max;exS.step=T.sl.step;exS.value=T.sl.v;$('exNext').textContent=exI<TASKS.length-1?'Następne zadanie →':'Od nowa';exRun()}
+function exRun(){const T=TASKS[exI];const v=+exS.value;$('exSlO').textContent=T.sl.fmt(v);const G=T.gen(v);const m=ols(G.Y,G.X);if(!m)return;
+  if(G.extra)G.ex=G.extra(G.Y);
+  const svg=$('exSc');if(G.plot.type==='sc')scatter(svg,G.X[G.plot.xi],G.Y,{line:true,xl:G.plot.xl,yl:G.plot.yl,hl:G.plot.hl});
+  else drawBeta(G.names.map((nm,i)=>({n:nm,beta:m.beta[i],p:m.p[i+1],cat:false})),svg);
+  if(!done.includes(exI)&&T.ok(m,G)){done.push(exI);store.set('reg-tasks',done);exTabs()}
+  const ok=done.includes(exI)&&T.ok(m,G);
+  $('exLive').innerHTML=fitTxt(m)+(T.live?'<br>'+T.live(m,G):'');
+  $('exOk').hidden=!ok;$('exOk').innerHTML='✓ <b>Zrobione!</b> '+T.learn;$('chScore').textContent=done.length+' / '+TASKS.length}
+exS.addEventListener('input',exRun);$('exHint').onclick=()=>{$('exHintBox').hidden=!$('exHintBox').hidden};
+$('exNext').onclick=()=>{if(exI<TASKS.length-1)exI++;else{exI=0;done=[];store.set('reg-tasks',done)}exShow()};
 
 $('copy').onclick=()=>{try{navigator.clipboard.writeText($('apa').textContent);$('copy').textContent='Skopiowano';setTimeout(()=>$('copy').textContent='Kopiuj',1200)}catch(e){}};
 
@@ -592,7 +691,7 @@ function quiz(){const box=$('quiz');box.innerHTML='';let sc=0;QZ.forEach((q,i)=>
     b.onclick=()=>{if(qa[i]!=null)return;qa[i]=j;store.set('reg-quiz',qa);quiz()};d.querySelector('.opts').appendChild(b)});
   if(qa[i]!=null){d.querySelector('.why').textContent=(qa[i]===q[2]?'Dobrze. ':'Nie tym razem. ')+q[3];if(qa[i]===q[2])sc++}box.appendChild(d)});$('qScore').textContent=sc+' / '+QZ.length}
 $('qReset').onclick=()=>{qa={};store.set('reg-quiz',qa);quiz()};quiz();
-applyPre(0);calcV=['50','360'];drawCalc();
+applyPre(0);calcV=['30','60','15'];drawCalc();exShow();
 })();
 
 </script>
