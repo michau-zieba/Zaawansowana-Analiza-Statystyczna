@@ -1,0 +1,1282 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wielozmiennowa analiza regresji</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Caveat+Brush&display=swap">
+<style>
+
+/* Layout: one slide at a time on a white "classroom slide" sheet; chunky black headings,
+   typewriter body, red for key terms, yellow marker numbers, colourful flat icons.
+   Single light look on purpose: it matches the course slides and the Jamovi screenshots. */
+:root{
+  color-scheme: light;
+  --paper:#ffffff;
+  --ink:#111111;
+  --ink-soft:#4a4a4a;
+  --rule:#e6e3ea;
+  --red:#e3201b;
+  --yellow:#ffc21a;
+  --magenta:#b0185e;
+  --green:#22a447;
+  --blue:#1f78c8;
+  --pink:#f48fb6;
+  --cyan:#3fc9df;
+  --chip:#f4f2f6;
+  --f-display:"Titan One","Arial Black","Helvetica Neue",Impact,sans-serif;
+  --f-body:"Courier Prime","Courier New",Courier,monospace;
+  --f-hand:"Caveat Brush","Comic Sans MS","Segoe Print",cursive;
+}
+html,body{height:100%}
+body{margin:0}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:calc(clamp(16px,1.05vw + 10px,34px) * var(--fs,1));line-height:1.45;overflow:hidden}
+.deck{position:relative;height:100%;display:flex;flex-direction:column}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.slide{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-block:clamp(16px,3.5vh,44px) 24px;
+  padding-left:max(16px,env(safe-area-inset-left,0px),4vw);padding-right:max(16px,env(safe-area-inset-right,0px),4vw);
+  opacity:0;visibility:hidden;transform:translateX(24px);transition:opacity .35s ease,transform .35s ease,visibility 0s linear .35s}
+.slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .35s ease,transform .35s ease}
+.slide.back{transform:translateX(-24px)}
+.inner{max-width:min(100%,calc(1560px * var(--fs,1)));margin:0 auto;display:flex;flex-direction:column;gap:clamp(14px,2.2vh,26px)}
+h1,h2{font-family:var(--f-display);font-weight:400;line-height:1.02;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:calc(clamp(40px,6.6vw,124px) * var(--fs,1))}
+h2{font-size:calc(clamp(30px,4.6vw,88px) * var(--fs,1))}
+h3{font-family:var(--f-body);font-weight:700;font-size:1.05em;margin:0}
+p{margin:0;max-width:62ch}
+.red{color:var(--red);font-weight:700}
+b,strong{font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3vw,48px);align-items:center}
+.two > *{min-width:0}
+.ill{max-width:100%;height:auto;display:block;margin:0 auto}
+.shot{max-width:100%;height:auto;display:block;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
+.shotwrap{overflow-x:auto}
+.shotwrap img.ill{max-height:calc(100vh - 330px);width:auto}
+.side-ill{max-height:calc(100vh - 200px);width:auto}
+ul.dots{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.7em}
+ul.dots li{padding-left:1.2em;position:relative;max-width:64ch}
+ul.dots li::before{content:"•";position:absolute;left:0}
+.hand{font-family:var(--f-hand);color:var(--yellow);font-size:1.6em;line-height:1;-webkit-text-stroke:.5px #c89100}
+.mag{font-family:var(--f-hand);color:var(--magenta)}
+.eyebrow{font-family:var(--f-body);font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:.72em;color:var(--ink-soft)}
+.box{border:3px solid var(--ink);padding:clamp(12px,1.6vw,22px);background:var(--paper)}
+.box.s-yellow{box-shadow:7px 7px 0 var(--yellow)}
+.box.s-red{box-shadow:7px 7px 0 var(--red)}
+.box.s-blue{box-shadow:7px 7px 0 var(--blue)}
+code,.mono{font-family:var(--f-body);background:var(--chip);padding:.05em .35em;border-radius:3px}
+.cmd{display:flex;flex-direction:column;gap:.35em}
+.cmd div{font-size:1.08em}
+
+/* buttons */
+.btn{font:inherit;font-weight:700;cursor:pointer;border:3px solid var(--ink);background:var(--paper);color:var(--ink);padding:.4em .9em;box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover{background:#fff7da}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.navdot:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.btn.sel{background:var(--ink);color:var(--paper)}
+.row{display:flex;flex-wrap:wrap;gap:.6em;align-items:center}
+.reveal{border-left:6px solid var(--green);padding:.5em .9em;background:#effaf2}
+.reveal.bad{border-color:var(--red);background:#fdeeee}
+
+/* title */
+.title-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3vw;align-items:center;min-height:calc(100vh - 140px)}
+.title-icons{display:grid;grid-template-columns:repeat(3,minmax(0,110px));gap:14px}
+.title-icons img{width:100%;height:auto}
+.author{font-size:1.15em}
+.underline{display:inline-block;background:linear-gradient(transparent 62%,var(--yellow) 62%,var(--yellow) 90%,transparent 90%)}
+
+/* exam */
+.exam{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px}
+.exam .box h3{font-family:var(--f-display);font-weight:400;font-size:1.5em;line-height:1.05;margin-bottom:.3em}
+.exam .big{font-family:var(--f-display);font-size:clamp(38px,5vw,64px);line-height:1}
+
+/* variable types */
+.types{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px 26px;align-items:center}
+.types img{width:100%;max-width:120px;height:auto}
+.types .t{font-size:.95em}
+.sorter{display:flex;flex-direction:column;gap:.55em}
+.sitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5em;align-items:center;border-bottom:2px dashed var(--rule);padding:.35em 0}
+.sitem .opts{display:flex;gap:.35em;flex-wrap:wrap}
+.sitem .btn{padding:.15em .5em;font-size:.8em;box-shadow:2px 2px 0 var(--ink)}
+.sitem .btn.ok{background:var(--green);color:#fff;border-color:var(--green);box-shadow:2px 2px 0 var(--ink)}
+.sitem .btn.no{background:var(--red);color:#fff;border-color:var(--red)}
+.score{font-family:var(--f-display);font-size:1.4em}
+
+/* subsets */
+.people{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;min-height:190px}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
+.grp{border:3px solid #8a8a8a;padding:12px;display:flex;flex-direction:column;gap:10px}
+.grp .people{min-height:150px}
+.person{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.78em;font-weight:700}
+.person svg{display:block}
+.mean{font-size:1.05em}
+.mean b{font-family:var(--f-display);font-weight:400;font-size:1.4em}
+table.jt{border-collapse:collapse;font-size:.85em;min-width:320px}
+table.jt th,table.jt td{padding:.25em .7em;text-align:right;font-variant-numeric:tabular-nums}
+table.jt th:first-child,table.jt td:first-child,table.jt td:nth-child(2){text-align:left}
+table.jt thead th{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
+table.jt tbody tr:last-child td{border-bottom:2px solid var(--ink)}
+.tw{overflow-x:auto}
+
+/* recode */
+.recode{display:flex;flex-direction:column;gap:12px}
+.rline{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
+.rnum{font-family:var(--f-display);font-size:clamp(28px,4.2vw,58px);color:var(--blue);text-align:center;line-height:1.05;cursor:pointer;border:3px solid transparent;background:none;padding:.05em 0}
+.rnum.hl{border-color:var(--ink);background:#fff7da}
+.rarrow{text-align:center;font-size:clamp(22px,3vw,36px);line-height:1}
+.formula{font-size:1.15em}
+.formula b{font-family:var(--f-display);font-weight:400;color:var(--red)}
+.smileys{max-width:min(100%,560px)}
+
+/* index calc */
+.calc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4em 1em;align-items:center;font-size:1.15em}
+.calc input{font:inherit;font-weight:700;width:3.2em;border:3px solid var(--ink);padding:.1em .3em;text-align:center}
+.result{font-family:var(--f-display);font-size:clamp(70px,11vw,150px);line-height:.9}
+.eq{font-size:1.05em;word-break:break-word}
+
+/* filter */
+.fbuild{display:flex;flex-wrap:wrap;gap:.5em;align-items:center;font-size:1em}
+.fbuild select{font:inherit;font-weight:700;border:3px solid var(--ink);padding:.15em .3em;background:var(--paper);color:var(--ink)}
+.fexpr{font-size:1.05em;background:var(--chip);border:2px solid var(--ink);padding:.4em .7em;overflow-x:auto;white-space:nowrap}
+table.ft{border-collapse:collapse;font-size:.85em;width:100%;min-width:360px}
+table.ft th,table.ft td{padding:.22em .6em;border-bottom:1px solid var(--rule);text-align:left;font-variant-numeric:tabular-nums}
+table.ft th{background:#eceaf0}
+table.ft td.f{width:3em;text-align:center;font-weight:700}
+table.ft tr.out td{color:#a9a9a9}
+table.ft tr.out td.f{color:var(--red)}
+table.ft tr.in td.f{color:var(--green)}
+
+/* tasks */
+.tasks{display:flex;flex-direction:column;gap:.7em;counter-reset:t}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.8em;align-items:start;cursor:pointer;padding:.5em .6em;border:3px solid var(--ink);background:var(--paper)}
+.task input{width:1.3em;height:1.3em;accent-color:var(--green);margin-top:.15em}
+.task.done{box-shadow:5px 5px 0 var(--green)}
+.task.done span{text-decoration:line-through;text-decoration-thickness:2px;color:var(--ink-soft)}
+.hint{font-size:.85em;color:var(--ink-soft)}
+
+/* recode practice (Jamovi look-alike) */
+.rk{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.rk > *{min-width:0}
+.rk-panel{display:flex;flex-direction:column;gap:14px}
+.jgrid-wrap{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);overflow-x:auto}
+.jgrid{border-collapse:collapse;width:100%;font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:.8em;font-variant-numeric:tabular-nums}
+.jgrid th{background:#eef0f3;font-weight:600;text-align:left;padding:.35em .6em;border-bottom:1px solid #c9ced6;border-left:1px solid #dde1e6;white-space:nowrap}
+.jgrid td{text-align:right;padding:.28em .6em;border-bottom:1px solid #e7e9ed;border-left:1px solid #e7e9ed}
+.jgrid td.rn{color:#8b919a;text-align:center;background:#f7f8fa;width:2em}
+.jgrid .ruler{display:inline-block;width:.8em;height:.8em;background:#f0a830;transform:rotate(-35deg);border-radius:2px;margin-right:.4em;vertical-align:-1px}
+.jgrid td.rek{background:#f5f9ff;font-weight:700;transition:background .2s}
+.jgrid td.rek.good{background:#e3f6e8;color:#14732e}
+.jgrid td.rek.bad{background:#fde3e2;color:var(--red)}
+.jgrid .tdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#d0453f;margin-left:4px;vertical-align:4px}
+.jpanel{border:1px solid #c9ced6;background:#f7f7f8;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:.8em;color:#333;box-shadow:6px 6px 0 var(--yellow);outline:3px solid var(--ink)}
+.jp-head{font-size:.85em;letter-spacing:.06em;color:#666}
+.jp-field{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.jp-lbl{color:#555;min-width:9em}
+.jp-val{background:#fff;border:1px solid #c9ced6;padding:2px 8px;min-width:8em}
+.jp-sub{margin-top:4px;font-size:.85em;letter-spacing:.06em;color:#666;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.jp-dot{width:7px;height:7px;border-radius:50%;background:#d0453f}
+.jp-name{letter-spacing:0;color:#222;background:#fff;border:1px solid #c9ced6;padding:2px 8px;font-size:1.15em}
+.jp-add{align-self:flex-start;font:inherit;color:#2d6fbd;background:none;border:0;padding:2px 0;cursor:pointer;font-weight:600}
+.jp-add:hover{text-decoration:underline}
+.jp-rules{display:flex;flex-direction:column;gap:5px}
+.jrule{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}
+.jrule .box2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fff;border:1px solid #c9ced6;padding:4px 8px;font-family:var(--f-body);font-size:1.1em}
+.jrule.hit .box2{border-color:var(--green);box-shadow:inset 3px 0 0 var(--green)}
+.fx{font-family:Georgia,serif;font-style:italic;color:#555;border:1px solid #c9ced6;background:#fff;padding:2px 6px}
+.kw{color:#2d6fbd}
+.jrule input,.jrule select{font:inherit;font-weight:700;width:3.2em;border:1px solid #9aa3ad;padding:1px 4px;text-align:center;background:#fffbe6;color:var(--ink)}
+.jrule select{width:auto}
+.jrule .del{font:inherit;background:none;border:0;color:#9aa3ad;font-size:1.3em;cursor:pointer;padding:0 4px;line-height:1}
+.jrule .del:hover{color:var(--red)}
+.jp-else{display:flex;gap:8px;align-items:center;color:#555;font-family:var(--f-body);font-size:1.05em;flex-wrap:wrap}
+@media (max-width:760px){.rk{grid-template-columns:minmax(0,1fr)}.rk-data{order:2}}
+.fk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fk .jgrid td{text-align:left}
+.fk .jgrid td.num{text-align:right}
+.fk .jgrid td.fc{text-align:center;font-weight:700;width:2.6em;background:#f7f8fa}
+.fk .jgrid tr.in td.fc{color:var(--green)}
+.fk .jgrid tr.out td.fc{color:var(--red)}
+.fk .jgrid tr.out td:not(.fc):not(.rn){color:#b3b7bd;background:#f4f4f5}
+.fk .jgrid th.fh{background:#dfe6f0;color:#2d6fbd}
+.fk .nom{display:inline-block;width:.75em;height:.75em;border-radius:50%;background:#5b8fd6;box-shadow:.32em .2em 0 -.05em #f0a830;margin-right:.55em;vertical-align:-1px}
+.fcard{border:2px solid #5b8fd6;background:#fff;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.fcard.off{border-color:#c9ced6;opacity:.7}
+.fcard-top{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.fcard-top b{font-weight:600}
+.ftog{display:flex;align-items:center;gap:6px;color:#2d8a49;font-size:.9em;cursor:pointer}
+.ftog input{accent-color:#2d8a49;width:1.1em;height:1.1em}
+.fcard.off .ftog{color:#888}
+.fline{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center}
+.fline input{font-family:var(--f-body);font-size:1.15em;font-weight:700;border:1px solid #9aa3ad;padding:3px 8px;width:100%;background:#fffbe6;color:var(--ink);min-width:0}
+.fline input.err{border-color:var(--red);background:#fdeeee}
+.ferr{color:var(--red);font-family:var(--f-body);font-size:1em}
+.fk-note{margin:0;font-size:.95em;color:#555}
+.fk-res{display:flex;flex-direction:column;gap:6px}
+.fk-tasks{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fk-tasks .btn{font-size:.82em;padding:.25em .7em;box-shadow:3px 3px 0 var(--ink)}
+.fk-tasks .btn.done{background:var(--green);color:#fff;border-color:var(--green)}
+.fk-q{flex-basis:100%;font-weight:700}
+@media (max-width:760px){.fk{grid-template-columns:minmax(0,1fr)}}
+
+/* nav */
+.bar{font-size:18px;display:flex;align-items:center;gap:12px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-top:3px solid var(--ink);background:var(--paper)}
+.bar .btn{padding:.2em .7em;box-shadow:3px 3px 0 var(--ink)}
+.bar .btn[disabled]{opacity:.35;cursor:default}
+.navdots{display:flex;gap:5px;flex:1;min-width:0;overflow:hidden;justify-content:center;flex-wrap:wrap}
+.navdot{width:12px;height:12px;border:2px solid var(--ink);background:var(--paper);padding:0;cursor:pointer}
+.navdot.on{background:var(--yellow)}
+.navdot.seen{background:var(--ink)}
+.navdot.on.seen{background:var(--yellow)}
+.count{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.progress{position:absolute;left:0;top:0;height:5px;background:var(--red);transition:width .3s ease;z-index:2}
+
+@media (max-width:760px){
+  .two{grid-template-columns:minmax(0,1fr)}
+  .title-grid{grid-template-columns:minmax(0,1fr);min-height:0}
+  .title-icons{grid-template-columns:repeat(3,minmax(0,80px))}
+  .navdots{display:none}
+  .types{grid-template-columns:minmax(0,1fr) 72px}
+  .side-ill{max-width:200px}
+}
+@media (prefers-reduced-motion:reduce){.slide,.slide.on,.progress{transition:none;transform:none}}
+
+/* ---- zajęcia 2 ---- */
+.qrow{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:10px;margin-block:10px 6px}
+.qcell{display:flex;flex-direction:column;align-items:center;gap:6px}
+.qchip{width:100%;text-align:center;font-family:var(--f-display);font-size:1.6em;line-height:1;padding:.5em 0;border:3px solid var(--ink);background:var(--paper);font-variant-numeric:tabular-nums;transition:background .2s,color .2s}
+.qchip.hl{color:#fff;transform:translateY(-4px)}
+.qchip.mm{box-shadow:0 0 0 4px var(--yellow)}
+.qlab{font-family:var(--f-display);font-size:1.15em;min-height:1.2em;line-height:1}
+.qcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.qcard{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--c);padding:12px 14px;display:flex;flex-direction:column;gap:6px;transition:opacity .2s}
+.qcard .qv{font-family:var(--f-display);font-size:1.45em;line-height:1.05;color:var(--c)}
+.qcard.off{opacity:.25}
+@media (max-width:760px){.qrow{gap:4px}.qchip{font-size:1em}.qcards{grid-template-columns:1fr 1fr}}
+.nw{white-space:nowrap}
+table{font-size:inherit}
+.static #abSvg{max-height:330px}
+.static .gvals{font-size:.85em}
+#dogEq{display:flex;flex-direction:column;gap:.2em;font-size:1em;line-height:1.45}
+.gcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.gcard{display:flex;flex-direction:column;gap:8px}
+.gcard h3{font-family:var(--f-display);font-weight:400;font-size:1.3em}
+.gvals{font-variant-numeric:tabular-nums}
+.jtab-wrap{font-family:"Segoe UI","Segoe UI Web",Roboto,"Helvetica Neue",Arial,sans-serif;background:#fff;color:#333;border:1px solid #e3e3e3;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:14px 22px 12px;align-self:center;justify-self:center;max-width:100%;overflow-x:auto;font-size:.8em}
+.jt-title{font-size:1.05em;color:#333;margin-bottom:6px}
+.jtab{border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:22em}
+.jtab th{font-weight:400;color:#333;text-align:right;padding:.3em .8em;border-top:1.5px solid #333;border-bottom:1px solid #333}
+.jtab th:first-child,.jtab td:first-child{text-align:left;padding-left:.4em}
+.jtab td{padding:.22em .8em;text-align:right;white-space:nowrap}
+.jtab tbody tr:last-child td{border-bottom:1.5px solid #333}
+.jtab tr.hl td{background:#fff3c4}
+.jtab sup{font-size:.7em}
+.jt-note{font-size:.82em;color:#555;margin-top:6px}
+.jtab.g td:nth-child(2),.jtab.g td:nth-child(3),.jtab.g th:nth-child(3){text-align:left}
+.static .jtab-wrap{font-size:.72em}
+.jtab.g td.tag,.jtab.g th.tag{border:0!important;background:#fff!important;font-family:var(--f-display);color:var(--ink);font-size:1.25em;text-align:right;padding-right:.5em}
+.jtab.g tr.end td:not(.tag){border-bottom:1px solid #e3e3e3}
+.jtab.g tbody tr:last-child td:not(.tag){border-bottom:1.5px solid #333}
+@media (max-width:760px){.gcards{grid-template-columns:1fr}}
+.static .live-only{display:none!important}
+html:not(.static) .static-only{display:none!important}
+.chart{width:100%;height:auto;display:block;max-height:calc(100vh - 330px)}
+.chart text{font-family:var(--f-body);fill:var(--ink)}
+.chart .ax{stroke:var(--ink);stroke-width:2}
+.chart .grid{stroke:#e6e3ea;stroke-width:1}
+.chart .lbl{font-size:20px}
+.chart .small{font-size:16px;fill:var(--ink-soft)}
+.chart .big{font-family:var(--f-display);font-size:28px}
+.ctrl{display:flex;flex-wrap:wrap;gap:.6em 1.4em;align-items:center}
+.ctrl label{display:flex;align-items:center;gap:.5em;font-weight:700}
+.ctrl input[type=range]{width:min(320px,60vw);accent-color:var(--red)}
+.stat{font-family:var(--f-display);font-size:1.5em;line-height:1}
+.stat small{font-family:var(--f-body);font-size:.55em;color:var(--ink-soft);display:block;margin-top:4px}
+.stats{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-weight:700;border:3px solid var(--ink);padding:.15em .45em;min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums;transition:transform .35s,background .2s}
+.chip.mid{background:var(--red);color:#fff;border-color:var(--red);transform:translateY(-6px)}
+.chip.mid2{background:#ffd3d1}
+.callouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.callouts .box{font-size:.85em}
+.dogcalc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.dogcalc label{display:flex;flex-direction:column;gap:4px;font-size:.8em;font-weight:700}
+.dogcalc input{font:inherit;font-weight:700;width:100%;border:3px solid var(--ink);padding:.1em .3em;text-align:center}
+.candy-row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end}
+.candy-col{display:flex;flex-direction:column;align-items:center;gap:8px}
+.candy-stack svg{width:3.6em;height:auto}
+.candy-stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:200px;justify-content:flex-start}
+.candy-col.top .cnt{background:var(--yellow)}
+.cnt{font-weight:700;border:3px solid var(--ink);padding:0 .5em}
+.qbtn{display:flex;gap:6px}
+.qbtn .btn{padding:0 .55em;box-shadow:2px 2px 0 var(--ink)}
+.formula-box{font-size:1.1em;line-height:1.7}
+.formula-box b{font-family:var(--f-display);font-weight:400}
+.fix{color:var(--red);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85em}
+.legend span::before{content:"";display:inline-block;width:1.4em;height:.3em;background:var(--c);vertical-align:middle;margin-right:.4em}
+.tip{min-height:1.5em;font-weight:700}
+.q2 .sitem{grid-template-columns:minmax(0,1fr)}
+.q2 .sitem .opts{justify-content:flex-start}
+@media (max-width:760px){.callouts{grid-template-columns:1fr}.dogcalc{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---- zajęcia: wnioskowanie i korelacje ---- */
+.plot{width:100%;height:auto;display:block;max-height:calc(100vh - 290px)}
+.plot text{font-family:var(--f-body);fill:var(--ink)}
+.lab{display:grid;grid-template-columns:minmax(15em,.9fr) minmax(0,1.6fr);gap:clamp(14px,2.4vw,36px);align-items:start}
+.lab > *{min-width:0}
+.ctrl{display:flex;flex-direction:column;flex-wrap:nowrap;gap:.55em;font-size:.82em;align-items:stretch}
+.ctrl .lbl{font-weight:700;display:flex;justify-content:space-between;gap:.5em;align-items:baseline}
+.ctrl .lbl output{font-family:var(--f-display);font-weight:400;font-size:1.25em;color:var(--red)}
+.ctrl input[type=range]{width:100%;accent-color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:.35em}
+.chips .btn{padding:.12em .5em;font-size:.88em;box-shadow:2px 2px 0 var(--ink)}
+.chips .btn.sel{box-shadow:2px 2px 0 var(--red)}
+.meter{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:12px}
+.mbox{border:3px solid var(--ink);padding:.35em .7em;background:var(--paper);display:flex;flex-direction:column;gap:.1em;font-size:.8em}
+.mbox .big{font-family:var(--f-display);font-size:2em;line-height:1.05}
+.mbox.good{box-shadow:6px 6px 0 var(--green)}
+.mbox.warn{box-shadow:6px 6px 0 var(--yellow)}
+.mbox.bad{box-shadow:6px 6px 0 var(--red)}
+.mbox.blue{box-shadow:6px 6px 0 var(--blue)}
+.verdict{font-weight:700;font-size:.9em;border-left:6px solid var(--ink-soft);padding:.25em .7em;min-height:2.6em}
+.verdict.good{border-color:var(--green);background:#effaf2}
+.verdict.warn{border-color:var(--yellow);background:#fff8e1}
+.verdict.bad{border-color:var(--red);background:#fdeeee}
+.log{font-size:.72em;display:flex;flex-direction:column;gap:.15em;min-height:7.5em;font-variant-numeric:tabular-nums}
+.log div:first-child{color:var(--red);font-weight:700}
+.big-p{font-family:var(--f-display);font-size:clamp(34px,4.2vw,64px);line-height:1}
+.legend{display:flex;flex-wrap:wrap;gap:.3em 1.2em;font-size:.72em;align-items:center}
+.legend i{display:inline-block;width:1.6em;height:.55em;vertical-align:middle;margin-right:.35em;border:1.5px solid var(--ink)}
+.legend i.ln{height:0;border:0;border-top:5px solid var(--blue)}
+.legend i.dot{width:.8em;height:.8em;border-radius:50%}
+.mathline{font-size:1.15em;line-height:1.2;overflow-x:auto;padding:.2em 0}
+.mathline math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));gap:18px}
+.cards2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr));gap:18px}
+.s-green{box-shadow:7px 7px 0 var(--green)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.25em .8em;font-size:.95em}
+.arrowtag{display:inline-block;background:var(--ink);color:#fff;font-weight:700;padding:.05em .5em;font-size:.8em;margin-left:.4em;white-space:nowrap}
+.hypo{display:flex;flex-direction:column;gap:.5em}
+.hq{border:3px solid var(--ink);padding:.4em .6em;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6em;align-items:center;background:#fff}
+.hq.ok{box-shadow:5px 5px 0 var(--green)}
+.hq.no{box-shadow:5px 5px 0 var(--red)}
+.hq .chips .btn{min-width:3.2em}
+.hq small{grid-column:1/-1;font-size:.8em;color:var(--ink-soft);display:none}
+.hq.ok small,.hq.no small{display:block}
+.steps7{counter-reset:s;display:flex;flex-direction:column;gap:.35em;font-size:.86em;margin:0;padding:0;list-style:none}
+.steps7 li{counter-increment:s;display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:.5em;align-items:start}
+.steps7 li::before{content:counter(s);font-family:var(--f-display);font-size:1.3em;line-height:1;border:3px solid var(--ink);text-align:center;background:var(--yellow);padding:.1em 0}
+.g{color:var(--green);font-weight:700}
+.tip{font-size:.78em;min-height:1.6em;font-variant-numeric:tabular-nums}
+.sc .pt{cursor:pointer}
+.big-r{font-family:var(--f-display);font-size:clamp(30px,3.6vw,56px);line-height:1}
+.rbar{position:relative;height:1.6em;border:3px solid var(--ink);background:linear-gradient(90deg,#e3201b,#f6b7b4 35%,#fff 50%,#b7d6f3 65%,#1f78c8)}
+.rbar b{position:absolute;top:-8px;bottom:-8px;width:6px;background:var(--ink);transform:translateX(-50%);transition:left .25s}
+.rbar-l{display:flex;justify-content:space-between;font-size:.72em;font-weight:700}
+.rtab{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.78em}
+.rtab th,.rtab td{border:2px solid #fff;padding:.18em .55em;text-align:center}
+.rtab th{background:#1f5f8b;color:#fff}
+.rtab td{background:#dfe3e8}
+.rtab tr:nth-child(even) td{background:#eef0f3}
+.rtab td.hl{background:#fff3c4!important}
+.guess{display:flex;flex-direction:column;gap:.5em}
+.score{font-family:var(--f-display);font-size:1.4em}
+.shotimg{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);max-width:100%;height:auto;display:block;background:#fff}
+.path{font-weight:700;background:#e6f1fb;border-left:6px solid var(--blue);padding:.35em .7em}
+@media (max-width:760px){.two,.lab{grid-template-columns:minmax(0,1fr)!important}}
+.static .ctrl input[type=range]{pointer-events:none}
+#whichQ .hq{grid-template-columns:1fr;gap:.35em}
+.popmini{width:100%;max-width:300px;height:auto;border:2px solid var(--rule)}
+/* Zaawansowana analiza statystyczna: akcent fioletowy zamiast żółtego */
+:root{--yellow:#9b7bea;--violet:#7b4fd6;--violetBg:#f1ecfb}
+.hand{-webkit-text-stroke:.5px #6a43c4}
+.verdict.warn{background:var(--violetBg)}
+.jtab tr.hl td{background:#ebe3fb}
+.box.s-yellow{box-shadow:7px 7px 0 var(--yellow)}
+.eyebrow{color:var(--violet)}
+.formula.box{background:var(--violetBg)}
+.steps7 li::before{background:var(--yellow);color:#fff}
+.btn.sel{background:var(--violet)!important;color:#fff!important}
+.jtab-wrap{font-size:.7em}
+.two:has(#dogTab),.two:has(#dmTab),.two:has(#akTab){grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)!important}
+#dogTab .jtab-wrap,#dmTab .jtab-wrap,#akTab .jtab-wrap{justify-self:stretch}
+.static .jtab-wrap{font-size:.62em!important}.static #cnBox{gap:14px}
+</style>
+
+</head>
+<body>
+<div class="deck" id="deck">
+<div class="stage" id="stage">
+<div class="progress" id="progress"></div>
+
+<!-- 1 -->
+<section class="slide" data-title="Start">
+ <div class="inner"><div class="title-grid">
+  <div style="display:flex;flex-direction:column;gap:22px">
+   <div class="eyebrow">Zaawansowana analiza statystyczna</div>
+   <h1>Wielozmiennowa analiza regresji</h1>
+   <p style="font-size:1.2em">Założenia, istotność modelu, współczynniki b i β, równanie regresji i predyktory jakościowe</p>
+   <div class="author"><span class="underline">mgr Michał Zięba</span></div>
+  </div>
+  <svg id="titleArt" viewBox="0 0 370 260" style="width:340px;max-width:40vw" aria-hidden="true"></svg>
+ </div></div>
+</section>
+
+<section class="slide" data-title="Problem">
+ <div class="inner">
+  <h2>Jakie pytania zadajemy w regresji?</h2>
+  <div class="cards3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr))">
+   <div class="box s-blue" style="display:flex;flex-direction:column;gap:10px">
+    <h3 style="font-family:var(--f-display);font-weight:400;font-size:1.3em">Czy model w ogóle działa?</h3>
+    <p style="font-size:.92em">Czy predyktory, które wybraliśmy, <b>razem</b> pozwalają przewidzieć wartości zmiennej zależnej? Jaką część jej zmienności wyjaśniają?</p>
+   </div>
+   <div class="box s-yellow" style="display:flex;flex-direction:column;gap:10px">
+    <h3 style="font-family:var(--f-display);font-weight:400;font-size:1.3em">Który predyktor jest ważniejszy?</h3>
+    <p style="font-size:.92em">Który z predyktorów <b>silniej</b> wiąże się ze zmienną zależną, gdy pozostałe są uwzględnione w modelu?</p>
+   </div>
+  </div>
+  <p class="box s-green" style="font-size:.92em"><b>Predyktor</b> to zmienna, na podstawie której przewidujemy (zmienna niezależna). <b>Zmienna zależna</b> to ta, którą przewidujemy. W regresji wielozmiennowej predyktorów jest kilka naraz.</p>
+ </div>
+</section>
+
+<section class="slide" data-title="Przykład: psy">
+ <div class="inner"><div class="two" style="align-items:start">
+  <div style="display:flex;flex-direction:column;gap:14px;font-size:.95em">
+   <h2>Przykład: od czego zależy waga psa?</h2>
+   <p>Pani Halina jest miłośniczką psów. Zebrała dane o <b>60 psach</b> i chce sprawdzić, czy na podstawie <b>wzrostu psa</b> i <b>ilości zjadanej karmy</b> da się przewidzieć jego <b>wagę</b>. Chce też wiedzieć, który z tych predyktorów silniej wiąże się z wagą.</p>
+   <p class="path">Plik: Analiza_regresji_psy.omv</p>
+   <p class="hint">W pliku są też wiek, płeć i aktywność psa. Przydadzą się w drugiej części zajęć.</p>
+  </div>
+  <div id="dogTab"></div>
+ </div></div>
+</section>
+
+<section class="slide" data-title="Linia regresji">
+ <div class="inner">
+  <h2>Linia regresji: jak najmniejsze błędy</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Każdy punkt to jeden pies. Ustaw linię tak, żeby jak najlepiej pasowała do punktów. Czerwone odcinki to <b>reszty</b>: różnice między prawdziwą wagą a wagą przewidzianą przez linię.</p>
+    <div class="lbl">Wyraz wolny b₀ <output id="lnAO"></output></div><input type="range" id="lnA" min="-20" max="20" step="0.5" value="5" aria-label="Wyraz wolny">
+    <div class="lbl">Nachylenie b₁ (kg na 100 g karmy) <output id="lnBO"></output></div><input type="range" id="lnB" min="0" max="10" step="0.1" value="3" aria-label="Nachylenie">
+    <div class="meter"><div class="mbox"><span>suma kwadratów reszt</span><span class="big" id="lnSS">–</span></div><div class="mbox blue"><span>najmniejsza możliwa</span><span class="big" id="lnMin">–</span></div></div>
+    <div class="row"><button class="btn" type="button" id="lnBest">Pokaż najlepszą linię</button></div>
+    <div class="verdict" id="lnV"></div>
+   </div>
+   <svg class="plot" id="lnSvg" viewBox="0 0 720 470" role="img" aria-label="Wykres punktowy karmy i wagi z linią regresji"></svg>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Wiele predyktorów">
+ <div class="inner">
+  <h2>Od jednego do kilku predyktorów</h2>
+  <p class="formula box s-yellow" style="text-align:center;font-size:1.25em">ŷ = b₀ + b₁ · X₁ + b₂ · X₂ + … + b<sub>k</sub> · X<sub>k</sub></p>
+  <div class="cards3">
+   <div class="box s-blue"><p style="font-size:.9em"><b>ŷ</b> to wartość przewidziana przez model, np. przewidywana waga psa.</p></div>
+   <div class="box s-green"><p style="font-size:.9em"><b>b₀</b> to wyraz wolny: przewidywana wartość, gdy wszystkie predyktory są równe zero.</p></div>
+   <div class="box s-red"><p style="font-size:.9em"><b>b₁, b₂…</b> mówią, o ile zmienia się ŷ, gdy dany predyktor rośnie o 1, a <b>pozostałe predyktory mają tę samą wartość</b>.</p></div>
+  </div>
+  <p class="hint">To ostatnie zdanie jest najważniejsze w całej regresji wielozmiennowej. Wrócimy do niego przy interpretacji współczynników.</p>
+ </div>
+</section>
+
+<section class="slide" data-title="Analiza krok po kroku">
+ <div class="inner">
+  <h2>Analiza regresji krok po kroku</h2>
+  <ol class="steps7">
+   <li><span><b>Sprawdzamy założenia.</b> Związki liniowe, korelacje predyktorów ze zmienną zależną, współliniowość, rozkład reszt i obserwacje wpływowe.</span></li>
+   <li><span><b>Sprawdzamy istotność modelu.</b> Test F i skorygowane R²: czy predyktory razem pozwalają przewidzieć zmienną zależną?</span></li>
+   <li><span><b>Interpretujemy współczynniki.</b> Które predyktory są istotne i który z nich silniej wiąże się ze zmienną zależną (β)?</span></li>
+   <li><span><b>Zapisujemy równanie regresji</b> i, jeśli trzeba, przewidujemy wartości dla nowych obserwacji.</span></li>
+  </ol>
+  <p class="hint">Współczynniki interpretujemy dopiero wtedy, gdy model jako całość jest istotny.</p>
+ </div>
+</section>
+
+<section class="slide" data-title="Założenia">
+ <div class="inner">
+  <h2>Założenia analizy regresji</h2>
+  <div class="cards3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));font-size:.86em">
+   <div class="box s-blue"><b>1. Związki liniowe</b><br>Każdy predyktor ilościowy wiąże się ze zmienną zależną liniowo. Sprawdzamy na wykresach punktowych.</div>
+   <div class="box s-blue"><b>2. Związki z Y</b><br>Warto sprawdzić korelacje predyktorów ze zmienną zależną (korelacja Pearsona). Predyktor bez żadnego związku z Y niewiele wniesie do modelu.</div>
+   <div class="box s-red"><b>3. Brak współliniowości</b><br>Predyktory nie powinny być ze sobą bardzo silnie skorelowane. Sprawdzamy współczynnikiem VIF.</div>
+   <div class="box s-yellow"><b>4. Rozkład reszt</b><br>Reszty modelu mają rozkład zbliżony do normalnego (wykres Q-Q). W praktyce często sprawdza się też rozkłady samych zmiennych: histogram, skośność, kurtoza, test Shapiro-Wilka.</div>
+   <div class="box s-yellow"><b>5. Jednorodność wariancji reszt</b><br>Rozrzut reszt jest podobny dla małych i dużych wartości przewidywanych (wykres reszt).</div>
+   <div class="box s-green"><b>6. Brak obserwacji wpływowych</b><br>Żadna pojedyncza obserwacja nie zmienia mocno wyników. Sprawdzamy dystansem Cooka.</div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Związki liniowe">
+ <div class="inner">
+  <h2>Założenia: związki liniowe</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Zmienną zależną (wagę) zawsze umieszczamy na osi <b>Y</b>. Wybierz predyktor:</p>
+    <div class="chips" id="liChips"></div>
+    <div class="meter"><div class="mbox"><span><i>r</i> Pearsona</span><span class="big" id="liR">–</span></div><div class="mbox"><span><i>p</i></span><span class="big" id="liP">–</span></div></div>
+    <div class="verdict" id="liV"></div>
+   </div>
+   <svg class="plot" id="liSvg" viewBox="0 0 720 470" role="img" aria-label="Wykres punktowy predyktora i wagi"></svg>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Korelacje i normalność">
+ <div class="inner">
+  <h2>Założenia: korelacje i normalność rozkładów</h2>
+  <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start" id="cnBox"></div>
+  <p class="box s-green" style="font-size:.88em" id="cnTxt"></p>
+ </div>
+</section>
+
+<section class="slide" data-title="Współliniowość">
+ <div class="inner">
+  <h2>Czym jest współliniowość?</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Współliniowość oznacza, że predyktory są ze sobą <b>silnie skorelowane</b>. Wtedy trudno ustalić, co każdy z nich wnosi sam od siebie. Przykład: neurotyczność i depresyjność w jednym modelu, bo obie wiążą się z negatywną emocjonalnością.</p>
+    <div class="lbl">Korelacja między predyktorami <output id="clRO"></output></div><input type="range" id="clR" min="0" max="0.98" step="0.01" value="0.3" aria-label="Korelacja między predyktorami">
+    <div class="meter"><div class="mbox" id="clBox"><span>VIF = 1 / (1 − r²)</span><span class="big" id="clVIF">–</span></div><div class="mbox"><span>tolerancja = 1 / VIF</span><span class="big" id="clTol">–</span></div></div>
+    <div class="verdict" id="clV"></div>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:6px">
+    <svg class="plot" id="clSvg" viewBox="0 0 720 400" role="img" aria-label="Jak współliniowość poszerza przedział ufności"></svg>
+    <p class="hint">Słupki pokazują 95% przedział ufności współczynnika b₁. Im silniej skorelowane predyktory, tym szerszy przedział i tym trudniej o istotny wynik.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="VIF w naszych danych">
+ <div class="inner"><div class="two">
+  <div style="display:flex;flex-direction:column;gap:14px;font-size:.95em">
+   <h2>Założenia: współliniowość w naszych danych</h2>
+   <p>Wartość <b>VIF poniżej 5</b> zwykle uznajemy za akceptowalną. To przyjęta konwencja, a nie twarda granica: niektórzy autorzy przyjmują 10, inni są ostrożniejsi.</p>
+   <p id="vifTxt"></p>
+   <p class="box s-green" style="font-size:.92em">Wszystkie założenia są spełnione, więc możemy przejść do analizy regresji.</p>
+  </div>
+  <div id="vifTab"></div>
+ </div></div>
+</section>
+
+<section class="slide" data-title="Reszty">
+ <div class="inner">
+  <h2>Założenia: rozkład reszt i jednorodność wariancji</h2>
+  <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start">
+   <div><svg class="chart" id="qqSvg" viewBox="0 0 560 420" role="img" aria-label="Wykres Q-Q reszt"></svg><p class="hint" style="margin-top:4px"><b>Wykres Q-Q reszt.</b> Punkty leżą blisko prostej, więc reszty mają rozkład zbliżony do normalnego.</p></div>
+   <div><svg class="chart" id="rvSvg" viewBox="0 0 560 420" role="img" aria-label="Wykres reszt"></svg><p class="hint" style="margin-top:4px"><b>Wykres reszt.</b> Punkty tworzą równą chmurę wokół zera, bez wachlarza i bez łuku. Wariancja reszt jest jednorodna.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Dystans Cooka">
+ <div class="inner">
+  <h2>Dystans Cooka: czy jeden pies zmienia wszystko?</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Dystans Cooka mierzy, jak bardzo <b>jedna obserwacja</b> wpływa na wyniki modelu. Bierze pod uwagę jej resztę i to, jak bardzo odstaje od pozostałych pod względem predyktorów.</p>
+    <p>Dodaj do danych jednego nietypowego psa: dużo je, ale mało waży.</p>
+    <div class="lbl">Karma nietypowego psa <output id="ckXO"></output></div><input type="range" id="ckX" min="250" max="1200" step="10" value="1100" aria-label="Karma nietypowego psa">
+    <div class="lbl">Waga nietypowego psa <output id="ckYO"></output></div><input type="range" id="ckY" min="5" max="60" step="1" value="12" aria-label="Waga nietypowego psa">
+    <div class="meter"><div class="mbox" id="ckBox"><span>dystans Cooka tego psa</span><span class="big" id="ckD">–</span></div><div class="mbox"><span>nachylenie: bez niego / z nim</span><span class="big" id="ckB" style="font-size:1.3em">–</span></div></div>
+    <div class="verdict" id="ckV"></div>
+   </div>
+   <svg class="plot" id="ckSvg" viewBox="0 0 720 470" role="img" aria-label="Wpływ jednej obserwacji na linię regresji"></svg>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Istotność modelu">
+ <div class="inner">
+  <h2>Istotność modelu</h2>
+  <div id="fitTab"></div>
+  <div class="cards3" style="font-size:.88em">
+   <div class="box s-blue"><b>Test F</b> sprawdza, czy model jako całość przewiduje zmienną zależną lepiej niż sama średnia. Istotny wynik oznacza, że <b>przynajmniej jeden</b> predyktor ma istotny udział w przewidywaniu.</div>
+   <div class="box s-yellow" id="fitR2"></div>
+  </div>
+  <p class="box s-green" style="font-size:.92em" id="fitApa"></p>
+ </div>
+</section>
+
+<section class="slide" data-title="R² a skorygowane R²">
+ <div class="inner">
+  <h2>R² czy skorygowane R²?</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p><b>R²</b> rośnie po dodaniu <b>każdego</b> predyktora, nawet zupełnie przypadkowego. <b>Skorygowane R²</b> uwzględnia liczbę predyktorów, więc po dodaniu bezużytecznego predyktora zwykle spada.</p>
+    <p>Dodaj do modelu predyktory, które są czystym szumem (losowe liczby):</p>
+    <div class="row"><button class="btn" type="button" id="r2Add">+ losowy predyktor</button><button class="btn" type="button" id="r2Reset">Od nowa</button></div>
+    <div class="verdict" id="r2V"></div>
+   </div>
+   <svg class="plot" id="r2Svg" viewBox="0 0 720 440" role="img" aria-label="R² i skorygowane R² po dodaniu losowych predyktorów"></svg>
+  </div>
+  <p class="hint">Dlatego w regresji wielozmiennowej podajemy skorygowane R².</p>
+ </div>
+</section>
+
+<section class="slide" data-title="RMSE">
+ <div class="inner"><div class="two">
+  <div style="display:flex;flex-direction:column;gap:14px;font-size:.95em">
+   <h2>RMSE: średni błąd przewidywania</h2>
+   <p><b>RMSE</b> (pierwiastek ze średniego kwadratu błędu) mówi, o ile średnio mylą się przewidywania modelu. Jest wyrażony w <b>jednostkach zmiennej zależnej</b>.</p>
+   <p class="formula" style="text-align:center">RMSE = √( Σ (y<sub>i</sub> − ŷ<sub>i</sub>)² / n )</p>
+   <p id="rmseTxt"></p>
+   <p class="hint">Im mniejsze RMSE, tym lepiej model pasuje do danych. RMSE porównujemy tylko między modelami tej samej zmiennej zależnej.</p>
+  </div>
+  <svg class="chart" id="rmseSvg" viewBox="0 0 560 420" role="img" aria-label="Wartości przewidywane i prawdziwe"></svg>
+ </div></div>
+</section>
+
+<section class="slide" data-title="Współczynniki b i β">
+ <div class="inner">
+  <h2>Współczynniki regresji: b i β</h2>
+  <div id="cfTab"></div>
+  <div class="cards3" style="font-size:.86em">
+   <div class="box s-blue" id="cfB"></div>
+   <div class="box s-yellow" id="cfBeta"></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Intuicja">
+ <div class="inner">
+  <h2>Co znaczy „przy tej samej wartości pozostałych predyktorów”?</h2>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Wzrost sam w sobie wyraźnie koreluje z wagą (<span id="inR"></span>). W modelu z karmą przestaje być jednak istotny. Dlaczego?</p>
+    <p>Porównajmy dwa psy. Ustaw, czym się różnią:</p>
+    <div class="lbl">Różnica we wzroście <output id="inWO"></output></div><input type="range" id="inW" min="0" max="20" step="1" value="10" aria-label="Różnica we wzroście">
+    <div class="lbl">Różnica w karmie <output id="inKO"></output></div><input type="range" id="inK" min="0" max="300" step="10" value="0" aria-label="Różnica w karmie">
+    <div class="meter"><div class="mbox"><span>przewidywana różnica wagi</span><span class="big" id="inD">–</span></div></div>
+    <div class="verdict" id="inV"></div>
+   </div>
+   <div id="inDogs"></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Równanie regresji">
+ <div class="inner">
+  <h2>Równanie regresji i przewidywanie</h2>
+  <p class="formula box s-yellow" style="text-align:center;font-size:1.1em" id="eqTxt"></p>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Z równania możemy przewidzieć wagę psa, którego nie było w próbie. Na przykład border collie ma 50 cm i zjada około 360 g karmy dziennie.</p>
+    <div class="lbl">Wzrost <output id="eqWO"></output></div><input type="range" id="eqW" min="40" max="80" step="1" value="50" aria-label="Wzrost psa">
+    <div class="lbl">Karma dziennie <output id="eqKO"></output></div><input type="range" id="eqK" min="200" max="900" step="10" value="360" aria-label="Karma dziennie">
+    <div class="meter"><div class="mbox blue"><span>przewidywana waga</span><span class="big" id="eqY">–</span></div></div>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="box s-blue" style="font-size:.9em;font-family:var(--f-mono)" id="eqCalc"></div>
+    <p class="hint" id="eqNote"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Interpretacja">
+ <div class="inner">
+  <h2>Interpretacja krok po kroku</h2>
+  <ol class="steps7" id="ipSteps"></ol>
+ </div>
+</section>
+
+<section class="slide" data-title="Zapis wyniku">
+ <div class="inner">
+  <h2>Przykład zapisu wyniku</h2>
+  <p class="box s-green" style="font-size:1.02em;line-height:1.6" id="apaTxt"></p>
+  <div class="cards3" style="font-size:.86em">
+   <div class="box s-yellow"><b>Pamiętaj:</b> regresja na danych z jednego pomiaru pokazuje, które zmienne <b>pozwalają przewidzieć</b> zmienną zależną. Nie dowodzi, że coś jest przyczyną czegoś.</div>
+   <div class="box s-blue"><b>Kolejność:</b> najpierw model (F, df, p, skorygowane R²), potem współczynniki (β i p dla każdego predyktora).</div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Predyktor dychotomiczny">
+ <div class="inner"><div class="two" style="align-items:start">
+  <div style="display:flex;flex-direction:column;gap:12px;font-size:.92em">
+   <h2>Predyktor dychotomiczny: płeć psa</h2>
+   <p>Predyktorem może być też zmienna z dwiema kategoriami, np. płeć. Program musi jednak dostać <b>liczby</b>. Są dwa sposoby:</p>
+   <p class="box s-blue" style="font-size:.95em"><b>Sposób 1.</b> Tworzymy nową zmienną: <b>0 = samica, 1 = samiec</b> (Dane → Przekształć) i dodajemy ją jak predyktor ilościowy.</p>
+   <p class="box s-yellow" style="font-size:.95em"><b>Sposób 2.</b> Przeciągamy płeć do pola <b>Czynniki</b> i w części <b>Poziomy referencyjne</b> wybieramy samicę. Jamovi sam utworzy porównanie „samiec – samica”.</p>
+   <p class="hint">Oba sposoby dają ten sam wynik.</p>
+  </div>
+  <div id="dmTab"></div>
+ </div></div>
+</section>
+
+<section class="slide" data-title="Skąd ta różnica?">
+ <div class="inner">
+  <h2>Skąd bierze się różnica między samcem a samicą?</h2>
+  <p class="formula box s-yellow" style="text-align:center;font-size:1.02em" id="sxEq"></p>
+  <div class="lab">
+   <div class="ctrl">
+    <p>Weźmy dwa psy o tym samym wzroście, wieku i ilości karmy. Różnią się tylko płcią.</p>
+    <div class="lbl">Wzrost <output id="sxWO"></output></div><input type="range" id="sxW" min="40" max="80" step="1" value="60" aria-label="Wzrost">
+    <div class="lbl">Karma dziennie <output id="sxKO"></output></div><input type="range" id="sxK" min="200" max="900" step="10" value="500" aria-label="Karma">
+    <div class="lbl">Wiek <output id="sxAO"></output></div><input type="range" id="sxA" min="1" max="12" step="1" value="5" aria-label="Wiek">
+   </div>
+   <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="meter"><div class="mbox"><span>samica (płeć = 0)</span><span class="big" id="sxF">–</span></div><div class="mbox blue"><span>samiec (płeć = 1)</span><span class="big" id="sxM">–</span></div><div class="mbox warn"><span>różnica</span><span class="big" id="sxD">–</span></div></div>
+    <p class="verdict" id="sxV"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-title="Trzy kategorie">
+ <div class="inner"><div class="two" style="align-items:start">
+  <div style="display:flex;flex-direction:column;gap:12px;font-size:.92em">
+   <h2>Predyktor z więcej niż dwiema kategoriami</h2>
+   <p>Aktywność psa ma trzy kategorie: niska, średnia i wysoka. Przeciągamy ją do pola <b>Czynniki</b> i wybieramy <b>poziom referencyjny</b>, np. niską aktywność.</p>
+   <p>Jamovi tworzy wtedy <b>kontrasty</b>: każdą kategorię porównuje z kategorią referencyjną, przy tych samych wartościach pozostałych predyktorów.</p>
+   <p class="box s-green" style="font-size:.95em" id="akTxt"></p>
+  </div>
+  <div id="akTab"></div>
+ </div></div>
+</section>
+
+<section class="slide" data-title="W Jamovi">
+ <div class="inner">
+  <h2>Jak to zrobić w Jamovi?</h2>
+  <p class="path">Analizy → Regresja → Regresja liniowa</p>
+  <div class="cards3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));font-size:.84em">
+   <div class="box s-blue"><b>Zmienne</b><br>Waga do pola <b>Zmienna zależna</b>. Wzrost i karma do pola <b>Covariates</b> (predyktory ilościowe). Płeć i aktywność do pola <b>Czynniki</b>.</div>
+   <div class="box s-yellow"><b>Dopasowanie modelu</b><br>Zaznacz R, R², <b>skorygowane R²</b>, RMSE i <b>test F</b>.</div>
+   <div class="box s-green"><b>Współczynniki modelu</b><br>Zaznacz <b>Stand. oszacowanie</b>, żeby dostać współczynniki β.</div>
+   <div class="box s-red"><b>Sprawdzanie założeń</b><br><b>Statystyki współliniowości</b> (VIF), <b>wykres Q-Q reszt</b>, <b>wykresy reszt</b>, a w podsumowaniu danych <b>dystans Cooka</b>.</div>
+  </div>
+  <p class="hint">Wykresy punktowe robimy osobno, np. w Eksploracji → Wykres punktowy. Nazwy opcji mogą się nieco różnić w zależności od wersji językowej Jamovi.</p>
+ </div>
+</section>
+
+<section class="slide" data-title="Quiz">
+ <div class="inner">
+  <h2>Sprawdź się</h2>
+  <div id="quiz" style="font-size:.86em;display:flex;flex-direction:column;gap:12px"></div>
+  <p style="font-weight:700" id="quizN"></p>
+ </div>
+</section>
+
+
+</div>
+<nav class="bar" aria-label="Nawigacja slajdów">
+ <button class="btn" type="button" id="prev" aria-label="Poprzedni slajd">←</button>
+ <div class="navdots" id="navdots"></div>
+ <button class="btn" type="button" id="fsDown" aria-label="Mniejsza czcionka">A−</button><button class="btn" type="button" id="fsUp" aria-label="Większa czcionka">A+</button>
+ <span class="count" id="count"></span>
+ <button class="btn" type="button" id="next" aria-label="Następny slajd">→</button>
+</nav>
+</div>
+
+<script>
+(function(){
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const slides=$$('.slide'); const N=slides.length; let cur=0;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const dots=$('#navdots');
+slides.forEach((s,i)=>{const b=document.createElement('button');b.className='navdot';b.type='button';b.title=(i+1)+'. '+s.dataset.title;b.setAttribute('aria-label',b.title);b.onclick=()=>go(i);dots.appendChild(b)});
+const seen=new Set();
+/* fit: shrink a slide that is taller than the screen, so nothing hides below the fold */
+function fit(s){const inner=s.querySelector('.inner');if(!inner)return;inner.style.zoom='';
+  if(document.documentElement.classList.contains('static'))return;
+  const cs=getComputedStyle(s);const avail=s.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const h=inner.scrollHeight; if(h>avail+2 && window.innerWidth>760){inner.style.zoom=Math.max(.72,avail/h)}}
+let fs=1;try{fs=parseFloat(localStorage.getItem('jamovi1-fs'))||1}catch(e){}
+function setFs(v){fs=Math.min(1.5,Math.max(.7,Math.round(v*100)/100));document.documentElement.style.setProperty('--fs',fs);try{localStorage.setItem('jamovi1-fs',fs)}catch(e){};fit(slides[cur])}
+setFs(fs);
+$('#fsUp').onclick=()=>setFs(fs+.1);$('#fsDown').onclick=()=>setFs(fs-.1);
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>fit(slides[cur]),120)});
+document.fonts&&document.fonts.ready.then(()=>fit(slides[cur]));
+function go(i,fromHash){
+  i=Math.max(0,Math.min(N-1,i)); const dir=i<cur;
+  slides.forEach((s,k)=>{s.classList.toggle('on',k===i);s.classList.toggle('back',k!==i&&k<i)});
+  seen.add(i); cur=i;
+  $$('.navdot').forEach((d,k)=>{d.classList.toggle('on',k===i);d.classList.toggle('seen',seen.has(k))});
+  $('#count').textContent=(i+1)+' / '+N;
+  $('#progress').style.width=((i+1)/N*100)+'%';
+  $('#prev').disabled=i===0; $('#next').disabled=i===N-1;
+  slides[i].scrollTop=0; fit(slides[i]);
+  if(!fromHash){const h='#s'+(i+1); if(location.hash!==h){try{history.replaceState(null,'',h)}catch(e){location.hash=h}}}
+}
+function fromHash(){const m=/^#s(\d+)$/.exec(location.hash); return m?parseInt(m[1],10)-1:0}
+window.addEventListener('hashchange',()=>go(fromHash(),true));
+$('#prev').onclick=()=>go(cur-1); $('#next').onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{
+  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1)}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}
+  else if(e.key==='Home')go(0); else if(e.key==='End')go(N-1);
+});
+let tx=null,ty=null;
+$('#stage').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('#stage').addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(cur+(dx<0?1:-1));tx=null},{passive:true});
+
+/* reveal buttons */
+$$('[data-reveal]').forEach(b=>b.addEventListener('click',()=>{const el=document.getElementById(b.dataset.reveal);el.hidden=!el.hidden;b.classList.toggle('sel',!el.hidden)}));
+
+
+/* ---- statystyka: rozkłady, losowanie, testy ---- */
+function lgamma(x){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);x-=1;let a=c[0];const t=x+g+0.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
+function betacf(x,a,b){const MAXIT=300,EPS=3e-14,FPMIN=1e-300;let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<FPMIN)d=FPMIN;d=1/d;let h=d;
+  for(let m=1;m<=MAXIT;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<EPS)break}return h}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betacf(x,a,b)/a:1-bt*betacf(1-x,b,a)/b}
+const tPdf=(t,df)=>Math.exp(lgamma((df+1)/2)-lgamma(df/2)-0.5*Math.log(df*Math.PI)-(df+1)/2*Math.log(1+t*t/df));
+const tP2=(t,df)=>ibeta(df/(df+t*t),df/2,0.5);            /* dwustronne p */
+const tP1=(t,df)=>t>=0?tP2(t,df)/2:1-tP2(t,df)/2;          /* jednostronne p (prawy ogon) */
+const fPdf=(x,d1,d2)=>x<=0?0:Math.exp(0.5*(d1*Math.log(d1*x)+d2*Math.log(d2)-(d1+d2)*Math.log(d1*x+d2))-Math.log(x)-(lgamma(d1/2)+lgamma(d2/2)-lgamma((d1+d2)/2)));
+const fSf=(x,d1,d2)=>x<=0?1:ibeta(d2/(d2+d1*x),d2/2,d1/2);
+const nPdf=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+function nSf(z){/* P(Z>z) */const t=1/(1+0.2316419*Math.abs(z));const d=0.3989422804014327*Math.exp(-z*z/2);
+  const p=d*t*(0.31938153+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?p:1-p}
+function tCrit(df,a){let lo=0,hi=50;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(tP2(m,df)>a)lo=m;else hi=m}return (lo+hi)/2}
+function fCrit(d1,d2,a){let lo=0,hi=200;for(let i=0;i<90;i++){const m=(lo+hi)/2;if(fSf(m,d1,d2)>a)lo=m;else hi=m}return (lo+hi)/2}
+
+/* generator z ziarnem: te same wyniki przy każdym otwarciu */
+function RNG(seed){let s=seed>>>0||1;const u=()=>{s+=0x6D2B79F5;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+  let spare=null;const n=()=>{if(spare!==null){const v=spare;spare=null;return v}let a,b,r;do{a=2*u()-1;b=2*u()-1;r=a*a+b*b}while(r>=1||r===0);const m=Math.sqrt(-2*Math.log(r)/r);spare=b*m;return a*m};
+  const gam=k=>{if(k<1)return gam(k+1)*Math.pow(u(),1/k);const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{x=n();v=1+c*x}while(v<=0);v=v*v*v;const uu=u();if(uu<1-0.0331*x*x*x*x||Math.log(uu)<0.5*x*x+d*(1-v+Math.log(v)))return d*v}};
+  return {u,n,gam}}
+
+/* populacje: każda ma średnią 0 i odchylenie standardowe 1 (H0 prawdziwa, gdy grupy losujemy z tej samej) */
+const POPS={
+  normal:{name:'normalny',draw:r=>r.n()},
+  skew:{name:'lekko skośny',draw:r=>(2*r.gam(4)-8)/4},                         /* chi²(8): skośność 1 */
+  exp:{name:'silnie skośny',draw:r=>-Math.log(1-r.u())-1},                      /* wykładniczy: skośność 2 */
+  logn:{name:'skrajnie skośny',draw:r=>(Math.exp(r.n())-1.6487212707)/2.1611974158}, /* log-normalny σ=1: skośność 6,2 */
+  heavy:{name:'grube ogony',draw:r=>{const z=r.n(),c=2*r.gam(1.5);return z/Math.sqrt(c/3)/Math.sqrt(3)}}, /* t(3) */
+  unif:{name:'płaski',draw:r=>(r.u()-0.5)*3.4641016151},
+  bimod:{name:'dwumodalny',draw:r=>((r.u()<0.5?-1.5:1.5)+0.5*r.n())/1.5811388301},
+  outl:{name:'z wartościami odstającymi',draw:r=>(r.u()<0.05?5*r.n():r.n())/1.4832396974}
+};
+
+/* statystyki testowe */
+function meanVar(a){let m=0;for(const v of a)m+=v;m/=a.length;let s=0;for(const v of a)s+=(v-m)*(v-m);return [m,s/(a.length-1)]}
+function tStudent(a,b){const [m1,v1]=meanVar(a),[m2,v2]=meanVar(b),n1=a.length,n2=b.length;const sp=((n1-1)*v1+(n2-1)*v2)/(n1+n2-2);return {t:(m1-m2)/Math.sqrt(sp*(1/n1+1/n2)),df:n1+n2-2,m1,m2,s1:Math.sqrt(v1),s2:Math.sqrt(v2)}}
+function tWelch(a,b){const [m1,v1]=meanVar(a),[m2,v2]=meanVar(b),n1=a.length,n2=b.length;const q1=v1/n1,q2=v2/n2;return {t:(m1-m2)/Math.sqrt(q1+q2),df:(q1+q2)*(q1+q2)/(q1*q1/(n1-1)+q2*q2/(n2-1))}}
+function fFisher(G){const k=G.length;let N=0,gm=0;const mv=G.map(g=>{const r=meanVar(g);N+=g.length;gm+=r[0]*g.length;return r});gm/=N;
+  let ssb=0,ssw=0;G.forEach((g,i)=>{ssb+=g.length*(mv[i][0]-gm)**2;ssw+=(g.length-1)*mv[i][1]});return {F:(ssb/(k-1))/(ssw/(N-k)),d1:k-1,d2:N-k}}
+function fWelch(G){const k=G.length;const mv=G.map(meanVar);const w=G.map((g,i)=>g.length/mv[i][1]);const W=w.reduce((a,b)=>a+b,0);
+  const mw=w.reduce((s,wi,i)=>s+wi*mv[i][0],0)/W;const A=w.reduce((s,wi,i)=>s+wi*(mv[i][0]-mw)**2,0)/(k-1);
+  const L=w.reduce((s,wi,i)=>s+(1-wi/W)**2/(G[i].length-1),0);const B=1+2*(k-2)*L/(k*k-1);return {F:A/B,d1:k-1,d2:(k*k-1)/(3*L)}}
+function mannU(a,b){const all=a.map(v=>[v,0]).concat(b.map(v=>[v,1])).sort((x,y)=>x[0]-y[0]);let R1=0;all.forEach((e,i)=>{if(!e[1])R1+=i+1});
+  const n1=a.length,n2=b.length,U1=n1*n2+n1*(n1+1)/2-R1;const mu=n1*n2/2,sd=Math.sqrt(n1*n2*(n1+n2+1)/12);return {U1,U:Math.min(U1,n1*n2-U1),z:(U1-mu)/sd}}
+/* dokładny rozkład U przy H0: liczba ułożeń rang dających każdą wartość U */
+function uCounts(n1,n2){const memo=new Map();const f=(a,b)=>{const key=a+','+b;if(memo.has(key))return memo.get(key);let r;
+  if(a===0||b===0){r=[1]}else{const x=f(a-1,b),y=f(a,b-1);r=new Array(a*b+1).fill(0);x.forEach((c,u)=>r[u+b]+=c);y.forEach((c,u)=>r[u]+=c)}memo.set(key,r);return r};return f(n1,n2)}
+/* ANOVA z powtarzanym pomiarem (k pomiarów) + epsilon Greenhouse'a-Geissera z próby */
+function rmAnova(X){const n=X.length,k=X[0].length;let gm=0;const cm=new Array(k).fill(0),rm=X.map(r=>{let s=0;r.forEach((v,j)=>{s+=v;cm[j]+=v});gm+=s;return s/k});
+  gm/=n*k;cm.forEach((v,j)=>cm[j]=v/n);let ssc=0,sse=0;cm.forEach(v=>ssc+=n*(v-gm)**2);
+  X.forEach((r,i)=>r.forEach((v,j)=>{const e=v-rm[i]-cm[j]+gm;sse+=e*e}));const d1=k-1,d2=(k-1)*(n-1);
+  /* kowariancja i podwójnie scentrowana macierz -> epsilon */
+  const S=[];for(let a=0;a<k;a++){S.push([]);for(let b=0;b<k;b++){let s=0;X.forEach(r=>s+=(r[a]-cm[a])*(r[b]-cm[b]));S[a].push(s/(n-1))}}
+  const rmS=S.map(r=>r.reduce((x,y)=>x+y,0)/k),gS=rmS.reduce((x,y)=>x+y,0)/k;let tr=0,tr2=0;
+  for(let a=0;a<k;a++)for(let b=0;b<k;b++){const c=S[a][b]-rmS[a]-rmS[b]+gS;if(a===b)tr+=c;tr2+=c*c}
+  const eps=Math.min(1,Math.max(1/(k-1),tr*tr/((k-1)*tr2)));return {F:(ssc/d1)/(sse/d2),d1,d2,eps}}
+
+/* format liczb po polsku */
+const pl=(x,d=2)=>Number(x).toFixed(d).replace('.',',');
+const plp=p=>p<0.001?'< 0,001':pl(p,3);
+/* ---- dodatkowe: odwrotność rozkładu normalnego, Shapiro-Wilk, Levene, Mauchly, ANOVA ---- */
+function invNorm(p){const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-7.784894002430293e-03,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[7.784695709041462e-03,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const pl=0.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  q=p-0.5;r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+function shapiro(x){const n=x.length;if(n<3)return {W:NaN,p:NaN};const y=[...x].sort((a,b)=>a-b);const m=[];for(let i=1;i<=n;i++)m.push(invNorm((i-0.375)/(n+0.25)));
+  let mm=0;m.forEach(v=>mm+=v*v);const u=1/Math.sqrt(n);const a=new Array(n).fill(0);
+  const an=-2.706056*u**5+4.434685*u**4-2.071190*u**3-0.147981*u*u+0.221157*u+m[n-1]/Math.sqrt(mm);
+  let phi;if(n>5){const an1=-3.582633*u**5+5.682633*u**4-1.752461*u**3-0.293762*u*u+0.042981*u+m[n-2]/Math.sqrt(mm);
+    phi=(mm-2*m[n-1]**2-2*m[n-2]**2)/(1-2*an*an-2*an1*an1);for(let i=2;i<n-2;i++)a[i]=m[i]/Math.sqrt(phi);a[n-1]=an;a[0]=-an;a[n-2]=an1;a[1]=-an1}
+  else{phi=(mm-2*m[n-1]**2)/(1-2*an*an);for(let i=1;i<n-1;i++)a[i]=m[i]/Math.sqrt(phi);a[n-1]=an;a[0]=-an}
+  if(n===3){a[0]=-Math.SQRT1_2;a[1]=0;a[2]=Math.SQRT1_2}
+  let mean=0;y.forEach(v=>mean+=v);mean/=n;let ss=0,num=0;y.forEach((v,i)=>{ss+=(v-mean)**2;num+=a[i]*v});const W=Math.min(1,num*num/ss);
+  let p;if(n===3){p=Math.max(0,Math.min(1,6/Math.PI*(Math.asin(Math.sqrt(W))-Math.asin(Math.sqrt(0.75)))))}
+  else if(n<=11){const g=0.459*n-2.273,w=-Math.log(g-Math.log(1-W)),mu=0.5440-0.39978*n+0.025054*n*n-0.0006714*n**3,s=Math.exp(1.3822-0.77857*n+0.062767*n*n-0.0020322*n**3);p=nSf((w-mu)/s)}
+  else{const l=Math.log(n),w=Math.log(1-W),mu=0.0038915*l**3-0.083751*l*l-0.31082*l-1.5861,s=Math.exp(0.0030302*l*l-0.082676*l-0.4803);p=nSf((w-mu)/s)}
+  return {W,p}}
+/* ---- korelacje ---- */
+function ranks(a){const idx=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]);const r=new Array(a.length);
+  for(let i=0;i<idx.length;){let j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;const av=(i+j)/2+1;for(let k=i;k<=j;k++)r[idx[k][1]]=av;i=j+1}return r}
+function pearson(x,y){const n=x.length;let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i]}mx/=n;my/=n;let sxy=0,sxx=0,syy=0;
+  for(let i=0;i<n;i++){const a=x[i]-mx,b=y[i]-my;sxy+=a*b;sxx+=a*a;syy+=b*b}return sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):NaN}
+const spearman=(x,y)=>pearson(ranks(x),ranks(y));
+/* istotność współczynnika korelacji: t = r·√(n−2)/√(1−r²), df = n − 2 (tak liczy Jamovi) */
+function corP(r,n){if(!isFinite(r)||n<3)return NaN;if(Math.abs(r)>=1)return 0;const t=r*Math.sqrt((n-2)/(1-r*r));return tP2(Math.abs(t),n-2)}
+const corT=(r,n)=>r*Math.sqrt((n-2)/(1-r*r));
+/* para zmiennych o DOKŁADNIE zadanej korelacji w próbie */
+function exactPair(n,r,rng){const a=[],b=[];for(let i=0;i<n;i++){a.push(rng.n());b.push(rng.n())}
+  const st=v=>{let m=0;v.forEach(x=>m+=x);m/=v.length;let s=0;v.forEach(x=>s+=(x-m)**2);s=Math.sqrt(s);return v.map(x=>(x-m)/s)};
+  const z1=st(a);let z2=st(b);let d=0;for(let i=0;i<n;i++)d+=z1[i]*z2[i];z2=st(z2.map((v,i)=>v-d*z1[i]));
+  const k=Math.sqrt(Math.max(0,1-r*r));return [z1.map(v=>v*Math.sqrt(n)),z1.map((v,i)=>(r*v+k*z2[i])*Math.sqrt(n))]}
+const mi=x=>String(x).replace('-','−');
+const pls=(x,d=2)=>mi(pl(Math.abs(x)<0.5*Math.pow(10,-d)?0:x,d));
+/* opis siły związku (Cohen 1988) */
+const sila=r=>{const a=Math.abs(r);return a<0.1?'brak lub znikomy':a<0.3?'słaby':a<0.5?'umiarkowany':'silny'};
+function levene(G){const Z=G.map(g=>{const m=g.reduce((a,b)=>a+b,0)/g.length;return g.map(v=>Math.abs(v-m))});const o=fFisher(Z);return {F:o.F,d1:o.d1,d2:o.d2,p:fSf(o.F,o.d1,o.d2)}}
+
+/* ================= aplikacja ================= */
+const STATIC=document.documentElement.classList.contains('static');
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+const C={blue:'#1f78c8',green:'#22a447',red:'#e3201b',yellow:'#ffc21a',ink:'#111',bar:'#f5c86a',barS:'#d9a43a',soft:'#4a4a4a',grid:'#ebe8ee'};
+const byId=id=>document.getElementById(id);
+
+/* ---------- uruchamianie przy wejściu na slajd ---------- */
+const ENTER={};let started=new Set();
+function onEnter(i,f){(ENTER[i]=ENTER[i]||[]).push(f)}
+function fireEnter(i){if(started.has(i))return;started.add(i);(ENTER[i]||[]).forEach(f=>f())}
+const _go=go;go=function(i,h){_go(i,h);fireEnter(cur);fit(slides[cur])};
+const slideNo=sel=>slides.indexOf(document.querySelector(sel).closest('.slide'));
+
+/* ---------- wykres rozkładu ---------- */
+function plot(svg,o){
+  svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height;
+  const L=o.left??58,R=W-(o.right??18),T=o.top??18,B=H-(o.bottom??58);
+  const sx=x=>L+(x-o.xmin)/(o.xmax-o.xmin)*(R-L),sy=y=>B-Math.min(y,o.ymax*1.04)/o.ymax*(B-T);
+  const cid='c'+Math.random().toString(36).slice(2);const cp=el('clipPath',{id:cid},el('defs',{},svg));el('rect',{x:L,y:T-4,width:R-L,height:B-T+4},cp);
+  const g=el('g',{'clip-path':`url(#${cid})`},null);
+  (o.xticks||[]).forEach(t=>el('line',{x1:sx(t),x2:sx(t),y1:T,y2:B,stroke:C.grid,'stroke-width':1.5},svg));
+  if(o.hist){const h=o.hist;h.dens.forEach((d,i)=>{if(d<=0)return;const a=h.x0+i*h.bw;const hl=o.hiBin&&o.hiBin(a+h.bw/2);
+    el('rect',{x:sx(a)+.5,y:sy(d),width:Math.max(1,sx(a+h.bw)-sx(a)-1),height:B-sy(d),fill:hl?'#ffb3ad':(o.histColor||C.bar),stroke:hl?C.red:C.barS,'stroke-width':1},g)})}
+  (o.shade||[]).forEach(s=>{let d=`M${sx(s.a)} ${B}`;const n=120;for(let i=0;i<=n;i++){const x=s.a+(s.b-s.a)*i/n;d+=` L${sx(x)} ${sy(s.f(x))}`}d+=` L${sx(s.b)} ${B} Z`;el('path',{d,fill:s.color||'#ffb3ad',opacity:s.op??0.85},g)});
+  (o.curves||[]).forEach(c=>{let d='';const n=360;for(let i=0;i<=n;i++){const x=o.xmin+(o.xmax-o.xmin)*i/n;const y=c.f(x);if(!isFinite(y))continue;d+=(d?'L':'M')+sx(x).toFixed(1)+' '+sy(y).toFixed(1)}
+    el('path',{d,fill:'none',stroke:c.color||C.blue,'stroke-width':c.w||5,'stroke-dasharray':c.dash||'',opacity:c.op??1,'stroke-linejoin':'round'},g)});
+  svg.appendChild(g);
+  (o.vlines||[]).forEach(v=>{el('line',{x1:sx(v.x),x2:sx(v.x),y1:T+(v.top||0),y2:B,stroke:v.color||C.red,'stroke-width':v.w||4,'stroke-dasharray':v.dash||''},svg);
+    if(v.label)el('text',{x:sx(v.x)+(v.anchor==='end'?-8:8),y:T+22+(v.dy||0),'text-anchor':v.anchor||'start','font-size':v.fs||22,'font-weight':700,fill:v.color||C.red},svg,v.label)});
+  el('line',{x1:L,x2:R,y1:B,y2:B,stroke:C.ink,'stroke-width':3},svg);
+  (o.xticks||[]).forEach(t=>el('text',{x:sx(t),y:B+28,'text-anchor':'middle','font-size':o.tfs||21},svg,String(t).replace('.',',').replace('-','−')));
+  if(o.xlab)el('text',{x:(L+R)/2,y:H-6,'text-anchor':'middle','font-size':o.lfs||22,'font-weight':700},svg,o.xlab);
+  (o.dots||[]).forEach(d=>el('circle',{cx:sx(d.x),cy:sy(d.y),r:d.r||7,fill:C.red,stroke:'#fff','stroke-width':2},svg));
+  (o.texts||[]).forEach(t=>el('text',{x:t.x,y:t.y,'text-anchor':t.anchor||'start','font-size':t.fs||22,'font-weight':700,fill:t.color||C.ink},svg,t.s));
+  return {sx,sy,L,R,T,B};
+}
+function histo(vals,x0,x1,bw){const n=Math.round((x1-x0)/bw);const c=new Array(n).fill(0);let tot=0;for(const v of vals){tot++;const i=Math.floor((v-x0)/bw);if(i>=0&&i<n)c[i]++}return {x0,bw,dens:c.map(k=>tot?k/(tot*bw):0)}}
+const tickRange=(a,b,s)=>{const r=[];for(let x=Math.ceil(a/s)*s;x<=b+1e-9;x+=s)r.push(+x.toFixed(6));return r};
+function sliderSync(id,out,fmt){const s=byId(id),o=byId(out);const f=()=>{o.textContent=fmt?fmt(+s.value):s.value};s.addEventListener('input',f);f();return s}
+function chips(box,items,cur,onPick){box.innerHTML='';items.forEach(([k,lab])=>{const b=document.createElement('button');b.type='button';b.className='btn'+(k===cur?' sel':'');b.textContent=lab;b.dataset.k=k;
+  b.onclick=()=>{[...box.children].forEach(x=>x.classList.toggle('sel',x===b));onPick(k)};box.appendChild(b)})}
+function popMini(svg,key){const r=RNG(99);const v=[];for(let i=0;i<30000;i++)v.push(POPS[key].draw(r));const h=histo(v,-3.5,6,0.125);
+  const mx=Math.max(...h.dens);plot(svg,{xmin:-3.5,xmax:6,ymax:mx,hist:h,left:6,right:6,top:6,bottom:8,histColor:'#9cc7ef'})}
+function skewness(v){let m=0;v.forEach(x=>m+=x);m/=v.length;let s2=0,s3=0;v.forEach(x=>{const d=x-m;s2+=d*d;s3+=d*d*d});s2/=v.length;s3/=v.length;return s3/Math.pow(s2,1.5)}
+
+
+/* ---------- wykres punktowy ---------- */
+function scat(svg,o){
+  svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height;
+  const L=o.left??78,R=W-(o.right??22),T=o.top??20,B=H-(o.bottom??64);
+  const sx=x=>L+(x-o.xmin)/(o.xmax-o.xmin)*(R-L),sy=y=>B-(y-o.ymin)/(o.ymax-o.ymin)*(B-T);
+  const ix=px=>o.xmin+(px-L)/(R-L)*(o.xmax-o.xmin),iy=py=>o.ymin+(B-py)/(B-T)*(o.ymax-o.ymin);
+  (o.xticks||[]).forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:T,y2:B,stroke:C.grid,'stroke-width':1.5},svg);el('text',{x:sx(t),y:B+26,'text-anchor':'middle','font-size':o.tfs||19},svg,mi(String(t).replace('.',',')))});
+  (o.yticks||[]).forEach(t=>{el('line',{x1:L,x2:R,y1:sy(t),y2:sy(t),stroke:C.grid,'stroke-width':1.5},svg);el('text',{x:L-10,y:sy(t)+6,'text-anchor':'end','font-size':o.tfs||19},svg,mi(String(t).replace('.',',')))});
+  el('line',{x1:L,x2:R,y1:B,y2:B,stroke:C.ink,'stroke-width':3},svg);el('line',{x1:L,x2:L,y1:T,y2:B,stroke:C.ink,'stroke-width':3},svg);
+  if(o.xlab)el('text',{x:(L+R)/2,y:H-8,'text-anchor':'middle','font-size':o.lfs||20,'font-weight':700},svg,o.xlab);
+  if(o.ylab)el('text',{x:18,y:(T+B)/2,'text-anchor':'middle','font-size':o.lfs||20,'font-weight':700,transform:`rotate(-90 18 ${(T+B)/2})`},svg,o.ylab);
+  const cid='c'+Math.random().toString(36).slice(2);const cp=el('clipPath',{id:cid},el('defs',{},svg));el('rect',{x:L,y:T,width:R-L,height:B-T},cp);
+  const g=el('g',{'clip-path':`url(#${cid})`},svg);
+  if(o.line){const [a,b]=o.line;el('line',{x1:sx(o.xmin),x2:sx(o.xmax),y1:sy(a+b*o.xmin),y2:sy(a+b*o.xmax),stroke:o.lineColor||C.red,'stroke-width':4,opacity:.85},g)}
+  if(o.guide!=null){const i=o.guide;el('line',{x1:sx(o.x[i]),x2:sx(o.x[i]),y1:sy(o.y[i]),y2:B,stroke:C.red,'stroke-width':2.5,'stroke-dasharray':'7 6'},g);el('line',{x1:L,x2:sx(o.x[i]),y1:sy(o.y[i]),y2:sy(o.y[i]),stroke:C.red,'stroke-width':2.5,'stroke-dasharray':'7 6'},g)}
+  const pts=o.x.map((x,i)=>{const hl=o.hl===i||(o.hlSet&&o.hlSet.has(i));const c=el('circle',{cx:sx(x),cy:sy(o.y[i]),r:hl?(o.r||8)+4:(o.r||8),fill:hl?C.red:(o.color||C.blue),'fill-opacity':hl?1:(o.op??0.75),stroke:hl?C.ink:'#fff','stroke-width':hl?3:1.5,class:'pt'},g);
+    if(o.onPick){c.addEventListener('mouseenter',()=>o.onPick(i));c.addEventListener('click',()=>o.onPick(i))}return c});
+  (o.labels||[]).forEach(l=>el('text',{x:sx(l.x)+(l.dx||10),y:sy(l.y)+(l.dy||-10),'font-size':l.fs||17,'font-weight':700,'text-anchor':l.anchor||'start',fill:l.color||C.ink},svg,l.s));
+  (o.texts||[]).forEach(t=>el('text',{x:t.x,y:t.y,'text-anchor':t.anchor||'start','font-size':t.fs||22,'font-weight':700,fill:t.color||C.ink},svg,t.s));
+  return {sx,sy,ix,iy,pts,L,R,T,B};
+}
+function linfit(x,y){const n=x.length;let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i]}mx/=n;my/=n;let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2}const b=sxy/sxx;return [my-b*mx,b]}
+const nice=(lo,hi,step)=>[Math.floor(lo/step)*step,Math.ceil(hi/step)*step];
+function svgPt(svg,ev){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+
+
+const fr=(a,b)=>`<mfrac displaystyle="true"><mrow>${a}</mrow><mrow>${b}</mrow></mfrac>`,mn=x=>`<mn>${x}</mn>`,sq=(a,b)=>`<msup><mn>${a}</mn><mn>${b}</mn></msup>`;
+const pp=p=>p<0.001?'< 0,001':'= '+pl(p,3);
+const tSf=(t,df)=>t>=0?tP2(t,df)/2:1-tP2(-t,df)/2;
+const nCdf=x=>1-nSf(x);
+
+/* ---- testy nieparametryczne ---- */
+function gammaP(a,x){if(x<=0)return 0;if(x<a+1){let s=1/a,t=s;for(let n=1;n<300;n++){t*=x/(a+n);s+=t;if(t<s*1e-15)break}return s*Math.exp(-x+a*Math.log(x)-lgamma(a))}
+  let b=x+1-a,c=1e300,d=1/b,h=d;for(let i=1;i<300;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break}
+  return 1-Math.exp(-x+a*Math.log(x)-lgamma(a))*h}
+const chiSf=(x,df)=>1-gammaP(df/2,x/2);
+const chiPdf=(x,df)=>x<=0?0:Math.exp((df/2-1)*Math.log(x)-x/2-(df/2)*Math.log(2)-lgamma(df/2));
+function chiCrit(df,a){let lo=0,hi=200;for(let i=0;i<90;i++){const m=(lo+hi)/2;if(chiSf(m,df)>a)lo=m;else hi=m}return (lo+hi)/2}
+function rankAll(v){const idx=v.map((x,i)=>[x,i]).sort((a,b)=>a[0]-b[0]);const r=new Array(v.length);const ties=[];let i=0;
+  while(i<idx.length){let j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;const av=(i+j)/2+1;for(let k=i;k<=j;k++)r[idx[k][1]]=av;if(j>i)ties.push(j-i+1);i=j+1}return {r,ties}}
+function kruskal(G){const all=[].concat(...G);const N=all.length;const {r,ties}=rankAll(all);let off=0,S=0;const mr=[];
+  G.forEach(g=>{let s=0;for(let i=0;i<g.length;i++)s+=r[off+i];off+=g.length;S+=s*s/g.length;mr.push(s/g.length)});
+  let H=12/(N*(N+1))*S-3*(N+1);const T=ties.reduce((a,t)=>a+t*t*t-t,0);if(T)H/=1-T/(N*N*N-N);
+  const df=G.length-1;return {H,df,p:chiSf(H,df),eps2:H/(N-1),meanRanks:mr,N}}
+function friedman(X){const n=X.length,k=X[0].length;const R=new Array(k).fill(0);let T=0;
+  X.forEach(row=>{const o=rankAll(row);o.r.forEach((v,j)=>R[j]+=v);o.ties.forEach(t=>T+=t*t*t-t)});
+  let Q=12/(n*k*(k+1))*R.reduce((a,b)=>a+b*b,0)-3*n*(k+1);Q/=1-T/(n*k*(k*k-1));
+  return {Q,df:k-1,p:chiSf(Q,k-1),meanRanks:R.map(v=>v/n),W:Q/(n*(k-1))}}
+function wilcoxonSR(a,b){const d=a.map((v,i)=>v-b[i]).filter(v=>v!==0);const n=d.length;const {r,ties}=rankAll(d.map(Math.abs));
+  let Wp=0;d.forEach((v,i)=>{if(v>0)Wp+=r[i]});const mu=n*(n+1)/4;let s2=n*(n+1)*(2*n+1)/24-ties.reduce((a,t)=>a+t*t*t-t,0)/48;
+  const z=(Wp-mu)/Math.sqrt(s2);const rrb=(Wp-(n*(n+1)/2-Wp))/(n*(n+1)/2);return {W:Wp,z,p:2*nSf(Math.abs(z)),n,rrb}}
+function mannW(a,b){const all=a.concat(b);const {r,ties}=rankAll(all);let R1=0;for(let i=0;i<a.length;i++)R1+=r[i];const n1=a.length,n2=b.length,N=n1+n2;
+  const U1=R1-n1*(n1+1)/2;const T=ties.reduce((s,t)=>s+t*t*t-t,0);const sd=Math.sqrt(n1*n2/12*((N+1)-T/(N*(N-1))));const z=(U1-n1*n2/2)/sd;
+  return {U:Math.min(U1,n1*n2-U1),U1,z,p:2*nSf(Math.abs(z)),rrb:1-2*U1/(n1*n2),R1,R2:N*(N+1)/2-R1}}
+/* ---- regresja wielokrotna (MNK) ---- */
+function minv(A){const n=A.length;const M=A.map((r,i)=>[...r,...Array.from({length:n},(_,j)=>i===j?1:0)]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];if(Math.abs(d)<1e-12)return null;
+    for(let j=0;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];if(f)for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j]}}
+  return M.map(r=>r.slice(n))}
+const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const sdOf=a=>{const m=avg(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1))};
+/* y: tablica, X: lista kolumn, names: nazwy predyktorów */
+function ols(y,X,names){
+  const n=y.length,k=X.length,p=k+1;const row=i=>[1,...X.map(c=>c[i])];
+  const XtX=Array.from({length:p},()=>new Array(p).fill(0)),Xty=new Array(p).fill(0);
+  for(let i=0;i<n;i++){const r=row(i);for(let a=0;a<p;a++){Xty[a]+=r[a]*y[i];for(let b=0;b<p;b++)XtX[a][b]+=r[a]*r[b]}}
+  const inv=minv(XtX);if(!inv)return null;
+  const b=inv.map(r=>r.reduce((s,v,j)=>s+v*Xty[j],0));
+  const fit=[],res=[];for(let i=0;i<n;i++){const r=row(i);const f=r.reduce((s,v,j)=>s+v*b[j],0);fit.push(f);res.push(y[i]-f)}
+  const my=avg(y);const sst=y.reduce((s,v)=>s+(v-my)**2,0),sse=res.reduce((s,v)=>s+v*v,0);
+  const df2=n-p,mse=sse/df2;const se=inv.map((r,i)=>Math.sqrt(r[i]*mse));const t=b.map((v,i)=>v/se[i]);const pv=t.map(v=>tP2(Math.abs(v),df2));
+  const R2=1-sse/sst,adj=1-(1-R2)*(n-1)/df2,F=(R2/k)/((1-R2)/df2),pF=fSf(F,k,df2);
+  const sy=sdOf(y);const beta=X.map((c,j)=>b[j+1]*sdOf(c)/sy);
+  /* VIF: R² każdego predyktora z pozostałymi */
+  const vif=X.map((c,j)=>{if(k<2)return 1;const o=X.filter((_,q)=>q!==j);const m=ols(c,o,null);return m?1/(1-m.R2):NaN});
+  /* dystans Cooka */
+  const cook=[];for(let i=0;i<n;i++){const r=row(i);let h=0;for(let a=0;a<p;a++)for(let c=0;c<p;c++)h+=r[a]*inv[a][c]*r[c];cook.push(res[i]**2/(p*mse)*h/(1-h)**2)}
+  return {n,k,b,se,t,p:pv,R:Math.sqrt(Math.max(0,R2)),R2,adj,F,df1:k,df2,pF,rmse:Math.sqrt(sse/n),beta,vif,cook,fit,res,names:names||[]};
+}
+/* liczby po polsku i w stylu Jamovi */
+const jf=(x,d=3)=>Number(x).toFixed(d).replace('-','−');                 /* tabela Jamovi: kropka */
+const jp=p=>p<0.001?'&lt; .001':Number(p).toFixed(3);
+const pp2=p=>p<0.001?'<i>p</i> &lt; 0,001':'<i>p</i> = '+pl(p,3);
+const ps=(x,d=2)=>pls(x,d);
+function jtab(title,head,rows,o={}){
+  return `<div class="jtab-wrap"${o.style?` style="${o.style}"`:''}><div class="jt-title">${title}</div><table class="jtab">${o.group?`<thead><tr>${o.group}</tr>`:'<thead>'}<tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.hl?' class="hl"':''}>${(r.c||r).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>${o.note?`<div class="jt-note">${o.note}</div>`:''}</div>`}
+const PSY={"waga":[21,27,16,16,5,35,33,36,18,16,18,27,16,25,24,25,27,35,16,17,23,20,13,27,20,23,38,29,28,24,27,17,21,28,33,22,18,25,26,21,16,8,18,11,23,23,21,30,14,29,22,15,21,36,16,34,29,17,21,24],"wzrost":[61,57,51,45,52,71,53,69,56,66,53,61,63,63,53,55,53,59,55,58,63,52,52,56,58,54,65,52,72,61,67,52,58,62,75,59,70,55,70,55,44,45,60,56,63,58,65,71,59,63,58,47,56,73,52,77,65,62,66,59],"karma":[480,570,330,330,300,580,680,650,360,370,470,540,440,610,450,500,490,570,400,400,620,400,300,480,430,460,800,570,540,380,540,330,480,520,660,470,440,430,570,460,450,270,460,390,430,510,460,740,250,630,440,260,460,590,490,720,450,490,550,480],"wiek":[6,3,8,5,3,3,3,3,7,11,2,1,6,10,4,10,8,4,1,2,2,11,5,4,3,5,8,4,3,8,9,4,3,10,8,10,2,11,8,8,1,4,11,7,8,1,10,3,1,8,3,2,4,3,2,4,5,10,5,10],"plec":[0,1,0,0,0,1,0,1,1,0,0,0,0,0,1,0,1,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,1,1,1,0,0,1,0,1,0,1,0,0,1,0,1,0,1,1,1,1,0,1,0,0,1,0,0,0],"akt":[2,2,0,0,2,1,0,0,1,0,2,2,2,1,0,2,0,1,0,2,2,0,0,0,0,0,2,1,1,1,0,2,2,1,0,0,2,1,1,2,1,1,1,1,0,0,1,1,0,2,2,1,2,0,2,1,1,2,2,1]};
+/* ======================= analiza regresji ======================= */
+const Y=PSY.waga,WZ=PSY.wzrost,KA=PSY.karma,WI=PSY.wiek,SM=PSY.plec,AS=PSY.akt.map(a=>a===1?1:0),AW=PSY.akt.map(a=>a===2?1:0);
+const M1=ols(Y,[WZ,KA],['wzrost_cm','karma_g']);
+const M2=ols(Y,[WZ,KA,WI,SM],['wzrost_cm','karma_g','wiek_lata','plec']);
+const M3=ols(Y,[WZ,KA,SM,AS,AW],['wzrost_cm','karma_g','plec','aktywnosc']);
+const NN=Y.length;
+const fF=m=>`<i>F</i>(${m.df1}, ${m.df2}) = ${pl(m.F)}; ${pp2(m.pF)}`;
+
+/* ---------- grafika tytułowa ---------- */
+(function(){const svg=byId('titleArt');if(!svg)return;
+  el('rect',{x:20,y:20,width:300,height:220,fill:'#fff',stroke:C.ink,'stroke-width':5},svg);
+  el('rect',{x:34,y:34,width:300,height:220,fill:'none',stroke:'var(--yellow)','stroke-width':5,opacity:.9},svg);
+  const r=RNG(4).u;for(let i=0;i<26;i++){const x=50+i*9.6,y=210-x*0.55+(r()-.5)*44;el('circle',{cx:x,cy:Math.max(40,Math.min(225,y)),r:7,fill:i%5===0?C.red:C.blue,'fill-opacity':.8,stroke:'#fff','stroke-width':1.5},svg)}
+  el('line',{x1:44,x2:300,y1:186,y2:52,stroke:C.ink,'stroke-width':5},svg);
+  el('text',{x:170,y:230,'text-anchor':'middle','font-size':24,'font-weight':700,fill:C.ink},svg,'ŷ = b₀ + b·X');
+})();
+
+/* ---------- podgląd danych ---------- */
+(function(){const h=byId('dogTab');if(!h)return;
+  const ak=['niska','średnia','wysoka'];
+  h.innerHTML=jtab('Analiza_regresji_psy.omv (pierwsze 8 z 60 psów)',['id','waga_kg','wzrost_cm','karma_g','wiek_lata','plec','aktywnosc'],
+    Y.slice(0,8).map((_,i)=>[i+1,Y[i],WZ[i],KA[i],WI[i],SM[i]?'samiec':'samica',ak[PSY.akt[i]]]),{note:'waga_kg to zmienna zależna. Karma to gramy zjadane dziennie.'});
+})();
+
+/* ---------- linia regresji: najmniejsze kwadraty ---------- */
+(function(){const svg=byId('lnSvg');if(!svg)return;
+  const x=KA.map(v=>v/100),[a0,b0]=linfit(x,Y);
+  const ss=(a,b)=>x.reduce((s,v,i)=>s+(Y[i]-a-b*v)**2,0);const smin=ss(a0,b0);byId('lnMin').textContent=pl(smin,0);
+  const A=byId('lnA'),B=byId('lnB');
+  function draw(){const a=+A.value,b=+B.value;byId('lnAO').textContent=pl(a,1);byId('lnBO').textContent=pl(b,1);
+    const s=scat(svg,{x,y:Y,xmin:2,xmax:9,ymin:0,ymax:45,xticks:[2,3,4,5,6,7,8,9],yticks:[0,10,20,30,40],xlab:'karma (w setkach gramów dziennie)',ylab:'waga (kg)',line:[a,b],r:7});
+    x.forEach((v,i)=>el('line',{x1:s.sx(v),x2:s.sx(v),y1:s.sy(Y[i]),y2:s.sy(a+b*v),stroke:C.red,'stroke-width':2,opacity:.55},svg));
+    const v=ss(a,b);byId('lnSS').textContent=pl(v,0);const r=v/smin;
+    byId('lnV').className='verdict'+(r<1.01?' good':'');
+    byId('lnV').innerHTML=r<1.01?`To jest linia regresji: b₀ = ${pl(a0,2)}, b₁ = ${pl(b0,2)}. Żadna inna linia nie daje mniejszej sumy kwadratów reszt.`:`Twoja linia ma ${r<1.2?'trochę':'wyraźnie'} większą sumę kwadratów reszt niż najlepsza możliwa (${pl(r,2)} razy).`}
+  A.oninput=B.oninput=draw;byId('lnBest').onclick=()=>{A.value=a0;B.value=b0;draw();byId('lnAO').textContent=pl(a0,2);byId('lnBO').textContent=pl(b0,2)};
+  draw();if(STATIC)byId('lnBest').click();
+})();
+
+/* ---------- związki liniowe ---------- */
+(function(){const svg=byId('liSvg');if(!svg)return;
+  const V={wzrost:[WZ,'wzrost (cm)',[40,80],[40,50,60,70,80]],karma:[KA,'karma (g dziennie)',[200,850],[200,400,600,800]],wiek:[WI,'wiek (lata)',[0,12],[0,2,4,6,8,10,12]]};
+  function show(k){const [x,lab,[lo,hi],tk]=V[k];const r=pearson(x,Y),p=corP(r,NN);
+    scat(svg,{x,y:Y,xmin:lo,xmax:hi,ymin:0,ymax:45,xticks:tk,yticks:[0,10,20,30,40],xlab:lab,ylab:'waga (kg)',line:linfit(x,Y),r:7});
+    byId('liR').textContent=pls(r);byId('liP').textContent=plp(p);
+    const V_=byId('liV');V_.className='verdict'+(p<.05?' good':' warn');
+    V_.innerHTML=k==='wiek'?'Punkty nie układają się wzdłuż żadnej linii. Wiek nie wiąże się z wagą, więc niewiele wniesie do modelu.':`Punkty układają się wzdłuż prostej: związek jest <b>liniowy i dodatni</b>${r>.7?' oraz bardzo silny':''}.`}
+  chips(byId('liChips'),[['wzrost','wzrost'],['karma','karma'],['wiek','wiek']],'karma',show);show('karma');
+})();
+
+/* ---------- korelacje i normalność ---------- */
+(function(){const h=byId('cnBox');if(!h)return;
+  const v=[['waga_kg',Y],['wzrost_cm',WZ],['karma_g',KA]];
+  const rows=[];v.forEach(([n,a],i)=>{const r=[n,'r Pearsona'],pr=['','p'];v.forEach(([m,b],j)=>{if(j<i){const rr=pearson(a,b);r.push(jf(rr));pr.push(jp(corP(rr,NN)))}else if(j===i){r.push('—');pr.push('—')}else{r.push('');pr.push('')}});rows.push(r,pr)});
+  const ds=v.map(([n,a])=>{const s=shapiro(a);return [n,NN,jf(skewG(a)),jf(kurtG(a)),jf(s.W),jp(s.p)]});
+  h.innerHTML=jtab('Macierz korelacji',['','',...v.map(x=>x[0])],rows)+jtab('Statystyki opisowe',['','N','Skośność','Kurtoza','W Shapiro-Wilka','p'],ds);
+  const r1=pearson(WZ,Y),r2=pearson(KA,Y);
+  byId('cnTxt').innerHTML=`Oba predyktory istotnie i dodatnio korelują z wagą: wzrost <i>r</i> = ${pl(r1)}, karma <i>r</i> = ${pl(r2)} (oba ${pp2(Math.max(corP(r1,NN),corP(r2,NN)))}). Skośność i kurtoza są bliskie zera, a test Shapiro-Wilka jest nieistotny, więc rozkłady przypominają rozkład normalny.`;
+})();
+function skewG(a){const n=a.length,m=avg(a);let s2=0,s3=0;a.forEach(v=>{s2+=(v-m)**2;s3+=(v-m)**3});s2/=n;s3/=n;return Math.sqrt(n*(n-1))/(n-2)*s3/Math.pow(s2,1.5)}
+function kurtG(a){const n=a.length,m=avg(a);let s2=0,s4=0;a.forEach(v=>{s2+=(v-m)**2;s4+=(v-m)**4});s2/=n;s4/=n;const g2=s4/(s2*s2)-3;return (n-1)/((n-2)*(n-3))*((n+1)*g2+6)}
+
+/* ---------- współliniowość: symulacja ---------- */
+(function(){const svg=byId('clSvg');if(!svg)return;const S=byId('clR');
+  function draw(){const r=+S.value;byId('clRO').textContent=pl(r,2);const vif=1/(1-r*r);byId('clVIF').textContent=pl(vif,2);byId('clTol').textContent=pl(1/vif,2);
+    byId('clBox').className='mbox'+(vif>=5?' warn':'');
+    const half=0.18*Math.sqrt(vif);const b=0.5;
+    svg.innerHTML='';const W=720,L=90,R=690;const sx=v=>L+(v+1)/3*(R-L);
+    [-1,-0.5,0,0.5,1,1.5,2].forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:40,y2:330,stroke:C.grid,'stroke-width':1.5},svg);el('text',{x:sx(t),y:360,'text-anchor':'middle','font-size':20},svg,mi(pl(t,1)))});
+    el('line',{x1:sx(0),x2:sx(0),y1:30,y2:330,stroke:C.ink,'stroke-width':3,'stroke-dasharray':'8 6'},svg);el('text',{x:sx(0)+8,y:34,'font-size':18,'font-weight':700},svg,'0');
+    [[1,'brak korelacji (VIF = 1)',C.green],[vif,'Twoje ustawienie',vif>=5?C.red:C.blue]].forEach(([v,lab,col],i)=>{const h=0.18*Math.sqrt(v),y=120+i*120;
+      el('line',{x1:sx(Math.max(-1,b-h)),x2:sx(Math.min(2,b+h)),y1:y,y2:y,stroke:col,'stroke-width':14,'stroke-linecap':'round'},svg);el('circle',{cx:sx(b),cy:y,r:11,fill:'#fff',stroke:C.ink,'stroke-width':3},svg);
+      el('text',{x:R,y:y-24,'text-anchor':'end','font-size':20,'font-weight':700,fill:col},svg,lab)});
+    el('text',{x:(L+R)/2,y:394,'text-anchor':'middle','font-size':20,'font-weight':700},svg,'współczynnik b₁ i jego 95% przedział ufności');
+    const V=byId('clV');V.className='verdict'+(vif>=5?' bad':vif>=2.5?' warn':' good');
+    V.innerHTML=vif>=5?`VIF = ${pl(vif,1)}: współliniowość jest problemem. Przedział ufności jest ${pl(Math.sqrt(vif),1)} razy szerszy niż bez korelacji i obejmuje zero.`:vif>=2.5?'Predyktory są wyraźnie skorelowane. VIF jest jeszcze akceptowalny, ale przedział ufności już się poszerza.':'Predyktory są słabo skorelowane. Współliniowość nie stanowi problemu.'}
+  S.oninput=draw;draw();
+})();
+
+/* ---------- VIF w danych ---------- */
+(function(){const h=byId('vifTab');if(!h)return;
+  h.innerHTML=jtab('Statystyki współliniowości',['','VIF','Tolerancja'],M1.names.map((n,i)=>({c:[n,jf(M1.vif[i],2),jf(1/M1.vif[i])],hl:1})));
+  byId('vifTxt').innerHTML=`Wzrost i karma korelują ze sobą (<i>r</i> = ${pl(pearson(WZ,KA))}), ale VIF wynosi tylko ${pl(M1.vif[0])}. To daleko od granicy 5, więc współliniowość nie stanowi problemu.`;
+})();
+
+/* ---------- reszty ---------- */
+(function(){const q=byId('qqSvg');if(!q)return;
+  const r=M1.res,s=Math.sqrt(r.reduce((a,v)=>a+v*v,0)/(NN-3));const z=r.map(v=>v/s).sort((a,b)=>a-b);const th=z.map((_,i)=>invNorm((i+1-.375)/(NN+.25)));
+  scat(q,{x:th,y:z,xmin:-3,xmax:3,ymin:-3,ymax:3,xticks:[-3,-2,-1,0,1,2,3],yticks:[-3,-2,-1,0,1,2,3],xlab:'teoretyczne kwantyle',ylab:'standaryzowane reszty',line:[0,1],r:6,lineColor:C.ink});
+  scat(byId('rvSvg'),{x:M1.fit,y:r,xmin:0,xmax:45,ymin:-12,ymax:12,xticks:[0,10,20,30,40],yticks:[-10,-5,0,5,10],xlab:'wartości przewidywane (kg)',ylab:'reszty (kg)',line:[0,0],r:6,lineColor:C.ink});
+})();
+
+/* ---------- dystans Cooka ---------- */
+(function(){const svg=byId('ckSvg');if(!svg)return;const SX=byId('ckX'),SY=byId('ckY');
+  const x0=KA.map(v=>v/100);const base=linfit(x0,Y);
+  function draw(){const kx=+SX.value,ky=+SY.value;byId('ckXO').textContent=kx+' g';byId('ckYO').textContent=ky+' kg';
+    const x=[...x0,kx/100],y=[...Y,ky];const m=ols(y,[x],['karma']);const d=m.cook[NN];const nl=[m.b[0],m.b[1]];
+    const s=scat(svg,{x,y,xmin:2,xmax:12.5,ymin:0,ymax:62,xticks:[2,4,6,8,10,12],yticks:[0,10,20,30,40,50,60],xlab:'karma (w setkach gramów dziennie)',ylab:'waga (kg)',line:nl,hl:NN,r:7});
+    el('line',{x1:s.sx(2),x2:s.sx(12.5),y1:s.sy(base[0]+base[1]*2),y2:s.sy(base[0]+base[1]*12.5),stroke:C.green,'stroke-width':4,'stroke-dasharray':'10 7'},svg);
+    el('text',{x:s.R-8,y:s.B-40,'text-anchor':'end','font-size':18,'font-weight':700,fill:C.green},svg,'linia przerywana: bez nietypowego psa');el('text',{x:s.R-8,y:s.B-16,'text-anchor':'end','font-size':18,'font-weight':700,fill:C.red},svg,'linia ciągła: z nim');
+    byId('ckD').textContent=pl(d,2);byId('ckB').textContent=`${pl(base[1],2)} / ${pl(nl[1],2)}`;byId('ckBox').className='mbox'+(d>1?' warn':'');
+    const V=byId('ckV');V.className='verdict'+(d>1?' bad':d>.5?' warn':' good');
+    V.innerHTML=d>1?`Dystans Cooka przekracza 1. Ten jeden pies wyraźnie zmienia linię regresji, więc trzeba mu się przyjrzeć (błąd w danych? inna rasa?).`:d>.5?'Wpływ tej obserwacji jest zauważalny, choć dystans Cooka jest jeszcze mniejszy niż 1.':'Ta obserwacja nie zmienia wyraźnie wyników. Zwykle przyjmuje się, że problem zaczyna się przy dystansie Cooka powyżej 1.'}
+  SX.oninput=SY.oninput=draw;draw();
+})();
+
+/* ---------- istotność modelu ---------- */
+(function(){const h=byId('fitTab');if(!h)return;
+  h.innerHTML=jtab('Miary dopasowania modelu',['Model','R','R²','Skorygowane R²','RMSE','F','df1','df2','p'],[{c:['1',jf(M1.R),jf(M1.R2),jf(M1.adj),jf(M1.rmse),jf(M1.F,2),M1.df1,M1.df2,jp(M1.pF)],hl:1}],{group:'<th colspan="5"></th><th colspan="4" style="text-align:center;border-bottom:1px solid #333">Ogólny test modelu</th>',style:'justify-self:start'});
+  byId('fitR2').innerHTML=`<b>Skorygowane R² = ${pl(M1.adj)}</b>: wzrost i karma razem wyjaśniają około <b>${Math.round(100*M1.adj)}% zmienności</b> wagi psów.`;
+  byId('fitApa').innerHTML=`<b>Zapis:</b> ${fF(M1)}; skorygowane <i>R</i>² = ${pl(M1.adj)}`;
+})();
+
+/* ---------- R² a skorygowane R² ---------- */
+(function(){const svg=byId('r2Svg');if(!svg)return;let extra=[];const rng=RNG(7);const hist=[];
+  function add(){const c=[];for(let i=0;i<NN;i++)c.push(rng.n?rng.n():invNorm(Math.min(.999,Math.max(.001,Math.random()))));return c}
+  function upd(){const m=ols(Y,[WZ,KA,...extra],null);hist.push([extra.length,m.R2,m.adj]);draw()}
+  function draw(){svg.innerHTML='';const L=80,R=700,T=30,B=370;const kmax=Math.max(8,hist.length-1);const sx=k=>L+k/kmax*(R-L);const lo=.6,hi=.8;const sy=v=>B-(v-lo)/(hi-lo)*(B-T);
+    [.6,.65,.7,.75,.8].forEach(t=>{el('line',{x1:L,x2:R,y1:sy(t),y2:sy(t),stroke:C.grid,'stroke-width':1.5},svg);el('text',{x:L-10,y:sy(t)+6,'text-anchor':'end','font-size':19},svg,pl(t,2))});
+    for(let k=0;k<=kmax;k++)el('text',{x:sx(k),y:B+28,'text-anchor':'middle','font-size':19},svg,String(k));
+    el('line',{x1:L,x2:R,y1:B,y2:B,stroke:C.ink,'stroke-width':3},svg);el('text',{x:(L+R)/2,y:B+60,'text-anchor':'middle','font-size':20,'font-weight':700},svg,'liczba losowych predyktorów w modelu');
+    [[1,C.blue,'R²'],[2,C.red,'skorygowane R²']].forEach(([j,col,lab],q)=>{const d=hist.map((h,i)=>(i?'L':'M')+sx(h[0])+' '+sy(h[j])).join(' ');el('path',{d,fill:'none',stroke:col,'stroke-width':5},svg);
+      hist.forEach(h=>el('circle',{cx:sx(h[0]),cy:sy(h[j]),r:7,fill:col},svg));el('text',{x:R-6,y:T+20+q*26,'text-anchor':'end','font-size':20,'font-weight':700,fill:col},svg,lab)});
+    const h=hist[hist.length-1],h0=hist[0];
+    byId('r2V').innerHTML=hist.length<2?`Model ze wzrostem i karmą: R² = ${pl(h0[1],3)}, skorygowane R² = ${pl(h0[2],3)}.`:`Po dodaniu ${h[0]} losowych predyktorów R² wzrosło do ${pl(h[1],3)}, a skorygowane R² ${h[2]<h0[2]?'spadło':'zmieniło się'} do ${pl(h[2],3)}.`}
+  byId('r2Add').onclick=()=>{if(extra.length>=8)return;extra.push(add());upd()};
+  byId('r2Reset').onclick=()=>{extra=[];hist.length=0;upd()};
+  upd();if(STATIC){for(let i=0;i<5;i++)byId('r2Add').click()}
+})();
+
+/* ---------- RMSE ---------- */
+(function(){const svg=byId('rmseSvg');if(!svg)return;
+  scat(svg,{x:M1.fit,y:Y,xmin:0,xmax:45,ymin:0,ymax:45,xticks:[0,10,20,30,40],yticks:[0,10,20,30,40],xlab:'waga przewidywana (kg)',ylab:'prawdziwa waga (kg)',line:[0,1],r:7,lineColor:C.ink});
+  byId('rmseTxt').innerHTML=`W naszym modelu <b>RMSE = ${pl(M1.rmse)}</b>. Przewidując wagę psa na podstawie wzrostu i karmy, mylimy się średnio o około <b>${pl(M1.rmse,1)} kg</b>. Na wykresie obok punkty leżące na przekątnej to psy, których wagę model przewidział bezbłędnie.`;
+})();
+
+/* ---------- współczynniki ---------- */
+(function(){const h=byId('cfTab');if(!h)return;const m=M1;
+  const rows=[['Wyraz wolny',jf(m.b[0]),jf(m.se[0]),jf(m.t[0],2),jp(m.p[0]),'']].concat(m.names.map((n,i)=>({c:[n,jf(m.b[i+1]),jf(m.se[i+1]),jf(m.t[i+1],2),jp(m.p[i+1]),jf(m.beta[i])],hl:1})));
+  h.innerHTML=jtab('Współczynniki modelu – waga_kg',['Predyktor','Oszacowanie','SE','t','p','Stand. oszacowanie'],rows,{style:'justify-self:start'});
+  byId('cfB').innerHTML=`<b>Oszacowanie (b)</b> jest w jednostkach zmiennych. Karma: b = ${pl(m.b[2],3)}, czyli każdy dodatkowy <b>gram</b> karmy dziennie to średnio ${pl(m.b[2],3)} kg wagi więcej, a każde <b>100 g</b> to około ${pl(100*m.b[2],1)} kg, przy tym samym wzroście. Wzrost i karma mają różne jednostki, więc wartości b nie da się porównać.`;
+  byId('cfBeta').innerHTML=`<b>Stand. oszacowanie (β)</b> liczymy po sprowadzeniu wszystkich zmiennych do tej samej skali. Dzięki temu β można porównywać: karma β = ${pl(m.beta[1])}, wzrost β = ${pl(m.beta[0])}. <b>Karma silniej wiąże się z wagą</b> i tylko ona jest istotnym predyktorem (${pp2(m.p[2])}); wzrost nie (${pp2(m.p[1])}).`;
+})();
+
+/* ---------- intuicja: przy stałych pozostałych ---------- */
+(function(){const h=byId('inDogs');if(!h)return;const bw=M1.b[1],bk=M1.b[2];
+  byId('inR').innerHTML=`<i>r</i> = ${pl(pearson(WZ,Y))}`;
+  const W=byId('inW'),K=byId('inK');
+  function draw(){const dw=+W.value,dk=+K.value;byId('inWO').textContent=dw+' cm';byId('inKO').textContent=dk+' g';const d=bw*dw+bk*dk;byId('inD').textContent=pl(d,1)+' kg';
+    const wA=55,kA=450;h.innerHTML=`<div class="cards3" style="grid-template-columns:1fr 1fr;font-size:.88em">
+      <div class="box s-blue"><b>Pies A</b><br>wzrost: ${wA} cm<br>karma: ${kA} g<br>przewidywana waga: <b>${pl(M1.b[0]+bw*wA+bk*kA,1)} kg</b></div>
+      <div class="box s-red"><b>Pies B</b><br>wzrost: ${wA+dw} cm<br>karma: ${kA+dk} g<br>przewidywana waga: <b>${pl(M1.b[0]+bw*(wA+dw)+bk*(kA+dk),1)} kg</b></div></div>`;
+    byId('inV').innerHTML=dk===0&&dw>0?`Psy jedzą tyle samo, a różnią się wzrostem o ${dw} cm. Model przewiduje różnicę tylko ${pl(bw*dw,1)} kg. Wyższe psy zwykle więcej jedzą, więc gdy karma jest taka sama, sam wzrost mówi już niewiele o wadze.`:dw===0&&dk>0?`Psy mają ten sam wzrost, a różnią się karmą o ${dk} g. Model przewiduje różnicę ${pl(bk*dk,1)} kg. Karma przewiduje wagę także wtedy, gdy wzrost jest taki sam.`:'Różnica w wadze to suma udziałów obu predyktorów: b<sub>wzrost</sub> · różnica wzrostu + b<sub>karma</sub> · różnica karmy.'}
+  W.oninput=K.oninput=draw;draw();
+})();
+
+/* ---------- równanie regresji ---------- */
+(function(){const h=byId('eqTxt');if(!h)return;const [b0,bw,bk]=M1.b;
+  h.innerHTML=`waga = ${pls(b0,3)} + ${pl(bw,3)} · wzrost + ${pl(bk,3)} · karma`;
+  const W=byId('eqW'),K=byId('eqK');
+  function draw(){const w=+W.value,k=+K.value;byId('eqWO').textContent=w+' cm';byId('eqKO').textContent=k+' g';const y=b0+bw*w+bk*k;byId('eqY').textContent=pl(y,1)+' kg';
+    byId('eqCalc').innerHTML=`waga = ${pls(b0,3)} + ${pl(bw,3)} · ${w} + ${pl(bk,3)} · ${k}<br>waga = ${pls(b0,3)} + ${pl(bw*w,3)} + ${pl(bk*k,3)}<br><b>waga ≈ ${pl(y,1)} kg</b>`;
+    byId('eqNote').innerHTML=(w<Math.min(...WZ)||w>Math.max(...WZ)||k<Math.min(...KA)||k>Math.max(...KA))?'<b>Uwaga:</b> te wartości wychodzą poza zakres naszej próby. Przewidywanie poza zakresem danych jest ryzykowne.':`Samce border collie ważą zwykle 14–20 kg, a samice 12–19 kg, więc wynik jest wiarygodny. Przewidujemy tylko w zakresie danych z próby (wzrost ${Math.min(...WZ)}–${Math.max(...WZ)} cm, karma ${Math.min(...KA)}–${Math.max(...KA)} g).`}
+  W.oninput=K.oninput=draw;draw();
+})();
+
+/* ---------- interpretacja krok po kroku ---------- */
+(function(){const h=byId('ipSteps');if(!h)return;const m=M1;
+  h.innerHTML=[`<b>Model jest istotny:</b> ${fF(m)}.`,
+    `<b>Predyktory wyjaśniają około ${Math.round(100*m.adj)}% zmienności wagi</b> (skorygowane <i>R</i>² = ${pl(m.adj)}).`,
+    `<b>Istotnym predyktorem jest tylko karma</b> (β = ${pl(m.beta[1])}; ${pp2(m.p[2])}). Wzrost nie jest istotny (β = ${pl(m.beta[0])}; ${pp2(m.p[1])}).`,
+    `<b>Karma silniej wiąże się z wagą niż wzrost</b>: β = ${pl(m.beta[1])} wobec β = ${pl(m.beta[0])}.`].map(s=>`<li><span>${s}</span></li>`).join('');
+})();
+
+/* ---------- zapis ---------- */
+(function(){const h=byId('apaTxt');if(!h)return;const m=M1;
+  h.innerHTML=`Aby sprawdzić, czy wzrost i ilość zjadanej karmy pozwalają przewidzieć wagę psa, przeprowadzono analizę regresji liniowej. Model okazał się istotny statystycznie, ${fF(m)}; skorygowane <i>R</i>² = ${pl(m.adj)}. Predyktory wyjaśniały około ${Math.round(100*m.adj)}% zmienności wagi. Istotnym predyktorem była ilość karmy (β = ${pl(m.beta[1])}; ${pp2(m.p[2])}): psy, które jadły więcej, ważyły więcej. Wzrost nie był istotnym predyktorem wagi, gdy uwzględniono ilość karmy (β = ${pl(m.beta[0])}; ${pp2(m.p[1])}).`;
+})();
+
+/* ---------- predyktor dychotomiczny ---------- */
+(function(){const h=byId('dmTab');if(!h)return;const m=M2;const nm=['wzrost_cm','karma_g','wiek_lata','plec:<br>samiec – samica'];
+  const rows=[['Wyraz wolny',jf(m.b[0]),jf(m.se[0]),jf(m.t[0],2),jp(m.p[0])]].concat(nm.map((n,i)=>({c:[n,jf(m.b[i+1]),jf(m.se[i+1]),jf(m.t[i+1],2),jp(m.p[i+1])],hl:i===3})));
+  h.innerHTML=jtab('Współczynniki modelu – waga_kg',['Predyktor','Oszacowanie','SE','t','p'],rows,{note:`Model: ${fF(m).replace(/<\/?i>/g,'')}; skorygowane R² = ${pl(m.adj)}`});
+})();
+(function(){const h=byId('sxEq');if(!h)return;const b=M2.b;
+  h.innerHTML=`waga = ${pls(b[0])} + ${pl(b[1])} · wzrost + ${pl(b[2],3)} · karma + ${pl(b[3])} · wiek + <b>${pl(b[4])} · płeć</b>`;
+  const W=byId('sxW'),K=byId('sxK'),A=byId('sxA');
+  function draw(){const w=+W.value,k=+K.value,a=+A.value;byId('sxWO').textContent=w+' cm';byId('sxKO').textContent=k+' g';byId('sxAO').textContent=a+(a===1?' rok':a<5?' lata':' lat');
+    const f=b[0]+b[1]*w+b[2]*k+b[3]*a,mm=f+b[4];byId('sxF').textContent=pl(f,1)+' kg';byId('sxM').textContent=pl(mm,1)+' kg';byId('sxD').textContent='+'+pl(b[4])+' kg';
+    byId('sxV').innerHTML=`Niezależnie od tego, jak ustawisz wzrost, karmę i wiek, samiec jest zawsze o <b>${pl(b[4])} kg</b> cięższy. Dla samicy płeć = 0, więc składnik ${pl(b[4])} · płeć znika. Dla samca płeć = 1, więc dochodzi ${pl(b[4])} kg. Różnica jest istotna (${pp2(M2.p[4])}).`}
+  W.oninput=K.oninput=A.oninput=draw;draw();
+})();
+
+/* ---------- trzy kategorie ---------- */
+(function(){const h=byId('akTab');if(!h)return;const m=M3;const nm=['wzrost_cm','karma_g','plec:<br>samiec – samica','aktywnosc:<br>średnia – niska','aktywnosc:<br>wysoka – niska'];
+  const rows=[['Wyraz wolny',jf(m.b[0]),jf(m.se[0]),jf(m.t[0],2),jp(m.p[0])]].concat(nm.map((n,i)=>({c:[n,jf(m.b[i+1]),jf(m.se[i+1]),jf(m.t[i+1],2),jp(m.p[i+1])],hl:i>=3})));
+  h.innerHTML=jtab('Współczynniki modelu – waga_kg',['Predyktor','Oszacowanie','SE','t','p'],rows,{note:'Poziom referencyjny aktywności: niska.'});
+  byId('akTxt').innerHTML=`Przy tym samym wzroście, karmie i płci psy o <b>wysokiej</b> aktywności ważą średnio o ${pl(-m.b[5])} kg mniej niż psy o niskiej aktywności (${pp2(m.p[5])}). Psy o <b>średniej</b> aktywności nie różnią się istotnie od psów o niskiej (różnica ${pl(-m.b[4])} kg; ${pp2(m.p[4])}).`;
+})();
+
+/* ---------- quiz ---------- */
+(function(){const h=byId('quiz');if(!h)return;
+  const Q=[['Które R² podajemy w regresji z kilkoma predyktorami?',['zwykłe R²','skorygowane R²','R'],1],
+    ['VIF jednego z predyktorów wynosi 8. Co to oznacza?',['silną współliniowość','dobry model','brak związku z Y'],0],
+    ['β wzrostu = 0,12, β karmy = 0,77. Który predyktor silniej wiąże się z wagą?',['wzrost','karma','nie da się porównać'],1],
+    ['Jedna obserwacja ma dystans Cooka 2,4. Co robimy?',['nic, to normalne','przyglądamy się jej, może mocno zmieniać wyniki','usuwamy cały predyktor'],1],
+    ['Płeć zakodowana 0 = samica, 1 = samiec, b = 4,75. Co to znaczy?',['samce ważą średnio 4,75 kg','samce są o 4,75 kg cięższe od samic przy tych samych wartościach pozostałych predyktorów','płeć wyjaśnia 4,75% zmienności'],1]];
+  let ok=0,done=0;const N_=byId('quizN');const upd=()=>N_.textContent=`${ok} / ${Q.length}`;
+  Q.forEach(([q,opts,c])=>{const d=document.createElement('div');d.innerHTML=`<p style="margin:0 0 6px;font-weight:700">${q}</p>`;const row=document.createElement('div');row.className='row';row.style.flexWrap='wrap';
+    opts.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=o;b.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;done++;
+      if(i===c){ok++;b.style.background='#d8f0de'}else{b.style.background='#ffd7d3';row.children[c].style.background='#d8f0de'}upd()};row.appendChild(b)});
+    d.appendChild(row);h.appendChild(d)});
+  upd();if(STATIC)[...h.children].forEach((d,i)=>d.querySelectorAll('button')[Q[i][2]].style.background='#d8f0de');
+})();
+
+if(STATIC){slides.forEach((s,i)=>fireEnter(i));
+  const shrink=()=>slides.forEach(s=>{const inner=s.querySelector('.inner');if(!inner)return;inner.style.zoom='';const avail=900-44-30-34;const h=inner.scrollHeight;if(h>avail)inner.style.zoom=Math.max(.6,avail/h)});
+  shrink();document.fonts&&document.fonts.ready.then(shrink)}
+go(fromHash(),true);
+})();
+</script>
+</body>
+</html>

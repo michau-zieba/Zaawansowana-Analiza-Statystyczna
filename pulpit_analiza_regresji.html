@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pulpit: analiza regresji</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Caveat+Brush&display=swap">
+<style>
+
+/* Layout: notebook-style pulpit — sticky data panel on the left, live stat tiles + charts on the right, practice below. Single light look, same as the class decks. */
+:root{
+  --paper:#ffffff; --ink:#111111; --soft:#5d5a63; --line:#e6e3ea;
+  --red:#e3201b; --yellow:#ffc21a; --blue:#1f78c8; --green:#22a447;
+  --yellowBg:#fff6d6; --blueBg:#e6f1fb; --redBg:#fde6e5; --greenBg:#e5f6ea;
+  --f-display:"Titan One","Arial Black",Impact,sans-serif;
+  --f-body:"Courier Prime","Courier New",Courier,monospace;
+  --f-hand:"Caveat Brush","Comic Sans MS",cursive;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;margin:0}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:clamp(1.9rem,4.5vw,3rem)}
+h2{font-size:clamp(1.35rem,2.6vw,1.8rem)}
+h3{font-size:1.1rem}
+p{margin:0}
+.eyebrow{font-weight:700;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.hand{font-family:var(--f-hand);font-size:1.5em;line-height:1}
+.tn{font-variant-numeric:tabular-nums}
+button,input,textarea,select{font:inherit;color:inherit}
+.btn{background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:.3em .75em;font-weight:700;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.sel{background:var(--ink);color:var(--paper)}
+.btn:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* header */
+header.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;border-bottom:6px solid var(--ink);padding-bottom:18px}
+header.top .credit{text-align:right;font-size:.9rem}
+header.top .credit b{display:inline-block;border-bottom:5px solid var(--yellow);line-height:1.1}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:14px;height:14px;border:2px solid var(--ink);display:inline-block}
+
+/* main grid */
+.main{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:24px;align-items:start}
+.panel{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--yellow);padding:16px;display:flex;flex-direction:column;gap:12px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);background:var(--paper)}
+.vals-head{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;font-weight:700;color:var(--soft)}
+.vals{display:flex;flex-wrap:wrap;gap:4px;max-height:240px;overflow-y:auto;background:var(--yellowBg);border:2px solid var(--ink);padding:8px}
+.vals span{border:1.5px solid var(--ink);background:var(--paper);padding:0 .35em;font-size:.85rem;cursor:pointer}
+.vals span.out{background:var(--ink);color:var(--paper)}
+.vals span.on{background:var(--red);color:var(--paper);border-color:var(--red)}
+.panel .hint{font-size:.82rem;color:var(--soft)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:.8rem;padding:.15em .5em;box-shadow:2px 2px 0 var(--ink)}
+.err{color:var(--red);font-weight:700;font-size:.85rem}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.add input{border:2px solid var(--ink);padding:.25em .5em;min-width:0}
+
+.right{display:flex;flex-direction:column;gap:22px;min-width:0}
+.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.group{border:3px solid var(--ink);padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.group.c{box-shadow:6px 6px 0 var(--yellow)} .group.d{box-shadow:6px 6px 0 var(--blue)} .group.s{box-shadow:6px 6px 0 var(--red)}
+.group h3 .hand{font-size:1.2em;margin-right:4px}
+.group.c h3 .hand{color:#c78f00}.group.d h3 .hand{color:var(--blue)}.group.s h3 .hand{color:var(--red)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{border-top:2px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:0;cursor:help;min-width:0}
+.tile .k{font-size:.78rem;color:var(--soft);font-weight:700}
+.tile .v{font-family:var(--f-display);font-size:1.45rem;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .v.small{font-size:1.05rem}
+.tile.full{grid-column:1/-1}
+.tile[aria-expanded="true"] .k{color:var(--ink)}
+.tipbox{font-size:.85rem;background:var(--blueBg);border-left:5px solid var(--blue);padding:8px 10px}
+.pill{display:inline-block;border:2px solid currentColor;padding:0 .45em;font-weight:700;font-size:.8rem;line-height:1.5}
+.pill.g{color:#16773a;background:var(--greenBg)}.pill.y{color:#8a5f00;background:var(--yellowBg)}.pill.r{color:#b3150f;background:var(--redBg)}.pill.b{color:#145a96;background:var(--blueBg)}
+
+.charts{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+.card{border:3px solid var(--ink);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card svg{width:100%;height:auto;display:block}
+.card svg text{font-family:var(--f-body);fill:var(--ink)}
+.toggles{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem;font-weight:700}
+.toggles label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+
+.readout{border:3px solid var(--ink);background:var(--yellowBg);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.readout .apa{background:var(--paper);border:2px dashed var(--ink);padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.readout .apa .btn{font-size:.8rem;padding:.1em .5em;box-shadow:2px 2px 0 var(--ink)}
+
+/* practice */
+.section{display:flex;flex-direction:column;gap:14px}
+.section > header{display:flex;flex-direction:column;gap:4px}
+.lab{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:20px;align-items:start}
+.tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tasks button{width:100%;text-align:left;border:3px solid var(--ink);background:var(--paper);padding:8px 10px;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.tasks button:hover{background:var(--yellowBg)}
+.tasks button[aria-pressed="true"]{box-shadow:5px 5px 0 var(--red);background:var(--yellowBg)}
+.tasks button.done{background:var(--greenBg)}
+.tasks .n{font-family:var(--f-display);font-size:1.3rem;width:1.6em;text-align:center}
+.tasks button.done .n{color:#16773a}
+.tasks .tt{font-weight:700;font-size:.92rem;line-height:1.25}
+.labcard{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--red);padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.labcard svg{width:100%;height:auto;display:block}
+.labcard svg text{font-family:var(--f-body);fill:var(--ink)}
+.taskbox{background:var(--yellowBg);border:2px solid var(--ink);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.taskbox.ok{background:var(--greenBg)}
+.conds{display:flex;flex-wrap:wrap;gap:6px}
+.sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
+.sliders label{display:flex;flex-direction:column;gap:2px;font-weight:700;font-size:.9rem}
+.sliders small{font-weight:400;color:var(--soft)}
+.sliders input{width:100%;accent-color:var(--red)}
+.labstats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.95rem}
+@media (max-width:820px){.lab{grid-template-columns:1fr}.sliders{grid-template-columns:1fr}}
+.ch{border:3px solid var(--ink);padding:10px 12px;display:flex;flex-direction:column;gap:6px;transition:background .25s}
+.ch.done{background:var(--greenBg)}
+.ch .st{font-weight:700;font-size:.85rem}
+.ch.done .st{color:#16773a}
+.ch .st::before{content:"☐ "}
+.ch.done .st::before{content:"☑ "}
+.score{font-family:var(--f-display);font-size:1.4rem}
+
+.cheat-wrap{overflow-x:auto;border:3px solid var(--ink)}
+table.cheat{border-collapse:collapse;width:100%;min-width:720px;font-size:.92rem}
+table.cheat th{background:var(--ink);color:var(--paper);text-align:left;padding:.45em .7em}
+table.cheat td{padding:.45em .7em;border-top:2px solid var(--line);vertical-align:top}
+table.cheat td:first-child{font-weight:700;white-space:nowrap}
+table.cheat tr.sec td{background:var(--yellowBg);font-family:var(--f-display);font-weight:400;border-top:3px solid var(--ink)}
+
+.quiz{display:flex;flex-direction:column;gap:12px}
+.q{border-bottom:2px solid var(--line);padding-bottom:10px;display:flex;flex-direction:column;gap:6px}
+.q .opts{display:flex;flex-wrap:wrap;gap:6px}
+.q .opts .btn{font-size:.85rem;padding:.15em .55em;box-shadow:2px 2px 0 var(--ink)}
+.q .opts .btn.ok{background:var(--green);border-color:var(--green);color:var(--paper)}
+.q .opts .btn.no{background:var(--red);border-color:var(--red);color:var(--paper)}
+.q .why{font-size:.85rem;color:var(--soft)}
+
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.jam{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--blue);padding:14px;display:flex;flex-direction:column;gap:8px}
+.path{font-weight:700;background:var(--blueBg);padding:.2em .5em;display:inline-block}
+footer{border-top:6px solid var(--ink);padding-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:.85rem;color:var(--soft)}
+
+@media (max-width:1050px){.groups{grid-template-columns:1fr}.charts{grid-template-columns:1fr}}
+@media (max-width:820px){.main{grid-template-columns:1fr}.panel{position:static}.two{grid-template-columns:1fr}header.top{grid-template-columns:1fr}header.top .credit{text-align:left}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- pulpit korelacji ---- */
+.panel{gap:10px}
+.sl{display:flex;flex-direction:column;gap:2px}
+.sl .lbl{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:.88rem}
+.sl output{font-family:var(--f-display);font-weight:400;color:var(--red);font-size:1.1rem}
+.sl input{width:100%;accent-color:var(--red)}
+.sl small{color:var(--soft);font-size:.76rem;line-height:1.3}
+.names{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.names label{display:flex;flex-direction:column;font-size:.75rem;font-weight:700;color:var(--soft)}
+.names input{border:2px solid var(--ink);padding:.15em .4em;min-width:0;font-size:.85rem;color:var(--ink)}
+.chk{display:flex;gap:6px;align-items:center;font-size:.85rem;font-weight:700;cursor:pointer}
+.group.a{box-shadow:6px 6px 0 var(--green)}
+.group.a h3 .hand{color:var(--green)}
+.rec{font-size:.9rem;border-left:5px solid var(--ink);padding:6px 10px;background:var(--yellowBg)}
+.rec.p{border-color:var(--blue);background:var(--blueBg)}
+.rec.s{border-color:var(--red);background:var(--redBg)}
+.charts3{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.hists{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.card .pt{cursor:grab}
+.card svg.sc{touch-action:none;cursor:crosshair}
+.tipline{font-size:.82rem;color:var(--soft);min-height:1.3em}
+.warnbox{font-size:.88rem;background:var(--redBg);border-left:5px solid var(--red);padding:8px 10px}
+.chgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.guess{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:20px;align-items:start}
+.guess .ctl{display:flex;flex-direction:column;gap:10px}
+.verdict{font-weight:700;font-size:.9rem;border-left:6px solid var(--soft);padding:.3em .7em}
+.verdict.good{border-color:var(--green);background:var(--greenBg)}
+.verdict.warn{border-color:var(--yellow);background:var(--yellowBg)}
+.verdict.bad{border-color:var(--red);background:var(--redBg)}
+.ex{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--yellow);padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.exhead{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.extabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:3px solid var(--ink);padding-bottom:10px}
+.extabs button{border:3px solid var(--ink);background:var(--paper);font-weight:700;padding:.2em .7em;cursor:pointer;font-size:.9rem}
+.extabs button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.extabs button.done{background:var(--greenBg);color:#16773a;border-color:#16773a}
+.extabs button.done[aria-selected="true"]{background:#16773a;color:#fff}
+.extask{font-size:1.15rem;font-weight:700;line-height:1.35}
+.exgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.excol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.explot{padding:8px}
+@media (max-width:900px){.exgrid{grid-template-columns:1fr}}
+.exsl{border:3px solid var(--ink);background:var(--yellowBg);padding:8px 12px}
+.exsl .lbl{font-size:1rem}
+.exlive{font-size:.95rem;font-variant-numeric:tabular-nums}
+.exhintbox{background:var(--blueBg);border-left:5px solid var(--blue);padding:8px 10px;font-size:.92rem}
+.exok{background:var(--greenBg);border-left:5px solid var(--green);padding:8px 10px;font-size:.95rem}
+@media (max-width:1050px){.charts3{grid-template-columns:1fr}}
+@media (max-width:820px){.guess{grid-template-columns:1fr}.hists{grid-template-columns:1fr}}
+.typechips{display:flex;flex-wrap:wrap;gap:6px}
+.typechips .btn{font-size:.85rem}
+.typechips .btn.sel{background:var(--ink);color:var(--paper)}
+.grp{display:none}.grp.on{display:flex;flex-direction:column;gap:10px}
+
+.group .badge{display:none;font-family:var(--f-body);font-size:.7rem;font-weight:700;background:var(--ink);color:var(--paper);padding:.1em .5em;vertical-align:middle;margin-left:6px;letter-spacing:.05em;text-transform:uppercase}
+.group.pick{outline:4px solid var(--ink);outline-offset:4px}
+.group.pick .badge{display:inline-block}
+.group.dim{opacity:.6}
+.group h3{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.tiles.wide{grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr))}
+.tblwrap{overflow-x:auto}
+.etab{border-collapse:collapse;width:100%}
+.etab td{padding:3px;vertical-align:middle}
+.etab td.th{font-size:.75rem;font-weight:700;color:var(--soft)}
+.cin{width:100%;min-width:3.6em;font:inherit;font-weight:700;text-align:center;border:3px solid var(--ink);padding:.15em .2em;background:#fff}
+.tin{width:100%;min-width:4.5em;font:inherit;font-size:.8rem;border:2px solid var(--ink);padding:.15em .3em;background:var(--yellowBg)}
+.otabwrap{overflow-x:auto}
+.ot{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.ot th{background:var(--ink);color:var(--paper);padding:.35em .5em;font-size:.85rem;text-align:center}
+.ot td{border:2px solid var(--ink);padding:.3em .5em;text-align:center;vertical-align:top}
+.ot td b{font-family:var(--f-display);font-weight:400;font-size:1.25rem;display:block}
+.ot td small{display:block;font-size:.72rem;color:var(--soft);line-height:1.3}
+.ot td.rh{text-align:left;font-weight:700;background:var(--yellowBg)}
+.ot td.sum{background:#f3f1f5;font-weight:700}
+.ot td.more{background:var(--blueBg)}
+.ot td.less{background:var(--redBg)}
+.ot td.lowE{outline:3px dashed var(--red);outline-offset:-5px}
+.sw{display:inline-block;width:14px;height:14px;border:2px solid var(--ink);vertical-align:middle;margin:0 4px 0 10px}
+.sw.more{background:var(--blueBg)}.sw.less{background:var(--redBg)}.sw.lowE{border:2px dashed var(--red)}
+.tipline{font-size:.85rem;color:var(--soft)}
+.grp{display:flex;flex-direction:column;gap:10px}
+.charts3{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+
+:root{--yellow:#9b7bea;--yellowBg:#f1ecfb}
+.names3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.names3 label,.names label{display:flex;flex-direction:column;font-size:.72rem;font-weight:700;color:var(--soft);gap:2px}
+.names3 input,.names input{font:inherit;font-size:.9rem;font-weight:700;border:3px solid var(--ink);padding:.15em .3em;background:#fff;color:var(--ink);min-width:0;width:100%}
+.etab{table-layout:fixed;width:100%}.etab td{padding:2px}
+.etab input.cin,.etab input.tin{min-width:0!important;width:100%;font-size:.8rem;padding:.12em .2em}
+.etab tbody{border-bottom:2px solid var(--line)}.etab tr.lab4 td{font-size:.7rem;font-weight:700;color:var(--soft);padding:2px 2px 0}.etab input.tin{font-size:.85rem}
+.eq{font-family:var(--f-mono,monospace);font-size:.9rem;background:var(--yellowBg);border-left:5px solid var(--yellow);padding:6px 10px;line-height:1.5}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px}
+.calc label{display:flex;flex-direction:column;font-size:.75rem;font-weight:700;color:var(--soft);gap:2px}
+.pred{border:3px solid var(--ink);padding:6px 10px;display:flex;flex-direction:column;gap:2px;min-height:3em}
+.pred .k{font-size:.75rem;color:var(--soft);font-weight:700}
+.pred b{font-family:var(--f-display);font-weight:400;font-size:1.6rem}
+.pred small{font-size:.75rem;color:var(--soft)}
+.presets .btn.sel{background:var(--ink);color:var(--paper)}
+#betaSvg{width:100%;height:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+ <div style="display:flex;flex-direction:column;gap:8px">
+  <div class="eyebrow">Zaawansowana analiza statystyczna: analiza regresji</div>
+  <h1>Pulpit: wielozmiennowa analiza regresji</h1>
+  <p style="max-width:74ch">Przepisz wyniki z Jamovi (tabele <b>Miary dopasowania modelu</b> i <b>Współczynniki modelu</b>) albo kliknij gotowy przykład. Pulpit sprawdzi model i założenia, uporządkuje predyktory według β, zbuduje równanie regresji i podpowie, jak opisać wynik.</p>
+  <div class="legend"><span><i style="background:var(--blue)"></i>model</span><span><i style="background:var(--yellow)"></i>predyktory</span><span><i style="background:var(--red)"></i>założenia</span><span><i style="background:var(--green)"></i>zapis</span></div>
+ </div>
+ <div class="credit"><b>mgr Michał Zięba</b><br>USWPS Poznań – materiały dydaktyczne</div>
+</header>
+
+<div class="main">
+ <aside class="panel" aria-labelledby="dataH">
+  <h2 id="dataH">Twoje wyniki</h2>
+  <div class="hint">Gotowe przykłady:</div>
+  <div class="presets" id="presets"></div>
+  <div class="names"><label>Zmienna zależna<input id="dvName"></label><label>Jednostka (opcjonalnie)<input id="dvUnit"></label></div>
+  <div class="hint">Miary dopasowania modelu:</div>
+  <div class="names3"><label>N<input id="inN" inputmode="decimal"></label><label>R²<input id="inR2" inputmode="decimal"></label><label>Skoryg. R²<input id="inAdj" inputmode="decimal"></label><label>F<input id="inF" inputmode="decimal"></label><label>RMSE<input id="inRMSE" inputmode="decimal"></label></div>
+  <div class="hint" style="margin-top:-4px">Skorygowane R² i F są opcjonalne: jeśli ich nie wpiszesz, pulpit policzy je z N i R².</div>
+  <div class="hint">Założenia (z tabel Jamovi):</div>
+  <div class="names"><label>Największy dystans Cooka<input id="inCook" inputmode="decimal"></label><label>Wyraz wolny (b₀)<input id="inB0" inputmode="decimal"></label></div>
+  <div class="hint">Współczynniki modelu (jeden wiersz = jeden predyktor):</div>
+  <div class="tblwrap"><table class="etab" id="ptab"></table></div>
+  <div class="row"><button class="btn" type="button" id="addP">+ predyktor</button><button class="btn" type="button" id="delP">− predyktor</button></div>
+  <div class="hint">Liczby można wpisywać z kropką albo przecinkiem. Pole VIF zostaw puste przy jednym predyktorze. Predyktor jakościowy (np. „samiec – samica”) zaznacz w kolumnie „0/1”.</div>
+ </aside>
+
+ <div class="right">
+  <div class="groups">
+   <section class="group d"><h3><span class="hand">F</span> Model</h3>
+    <div class="tiles">
+     <div class="tile full"><span class="k">test F</span><span class="v" id="vF">–</span></div>
+     <div class="tile"><span class="k">p</span><span class="v small" id="vP">–</span></div>
+     <div class="tile"><span class="k">skorygowane R²</span><span class="v small" id="vAdj">–</span></div>
+     <div class="tile"><span class="k">wielkość efektu f²</span><span class="v small" id="vF2">–</span></div>
+     <div class="tile"><span class="k">RMSE</span><span class="v small" id="vRMSE">–</span></div>
+    </div></section>
+   <section class="group c"><h3><span class="hand">β</span> Predyktory</h3>
+    <div class="tiles">
+     <div class="tile full"><span class="k">najsilniejszy istotny predyktor</span><span class="v" id="vTop" style="font-size:1.3rem">–</span></div>
+     <div class="tile full"><span class="k">istotne predyktory</span><span class="v small" id="vSig" style="font-family:var(--f-body);font-size:.9rem">–</span></div>
+    </div></section>
+   <section class="group s"><h3><span class="hand">✓</span> Założenia</h3>
+    <div class="tiles" id="aTiles"></div></section>
+  </div>
+  <div class="rec" id="rec"></div>
+
+  <div class="charts3">
+   <div class="card"><h3>Siła predyktorów (β)</h3><svg id="betaSvg" viewBox="0 0 520 300" role="img" aria-label="Współczynniki beta"></svg><div class="tipline">Pełne słupki: predyktory istotne (p &lt; 0,05). Puste: nieistotne. Predyktorów jakościowych 0/1 nie porównujemy przez β.</div></div>
+   <div class="card"><h3>Równanie regresji i przewidywanie</h3><div class="eq" id="eq"></div><div id="calc" class="calc"></div><div class="pred" id="pred"></div><div class="tipline">Wpisz wartości predyktorów, a pulpit policzy wartość przewidywaną. Przewiduj tylko w zakresie danych z próby.</div></div>
+  </div>
+
+  <div class="readout"><h3>Jak to opisać?</h3><p id="desc"></p>
+   <div class="apa"><span id="apa"></span><button class="btn" type="button" id="copy">Kopiuj</button></div></div>
+ </div>
+</div>
+
+<section class="section" aria-labelledby="cH">
+ <header><div class="eyebrow">Ściąga</div><h2 id="cH">Co odczytać z tabel Jamovi?</h2></header>
+ <div class="cheat-wrap"><table class="cheat">
+  <thead><tr><th></th><th>Co to jest</th><th>Jak odczytać</th></tr></thead>
+  <tbody>
+   <tr class="sec"><td colspan="3">Model</td></tr>
+   <tr><td>Test F</td><td>czy predyktory razem przewidują zmienną zależną lepiej niż sama średnia</td><td>istotny, gdy <i>p</i> &lt; 0,05: co najmniej jeden predyktor ma istotny udział; zapis <i>F</i>(df1, df2) = …; <i>p</i> = …</td></tr>
+   <tr><td>R² i skorygowane R²</td><td>jaka część zmienności zmiennej zależnej jest wyjaśniana przez model</td><td>przy kilku predyktorach podajemy <b>skorygowane R²</b>; 0,70 = około 70% zmienności</td></tr>
+   <tr><td>RMSE</td><td>średni błąd przewidywania w jednostkach zmiennej zależnej</td><td>im mniejsze, tym lepiej; porównujemy tylko modele tej samej zmiennej zależnej</td></tr>
+   <tr><td>f²</td><td>wielkość efektu dla całego modelu: R² / (1 − R²)</td><td>0,02 mały, 0,15 średni, 0,35 duży (Cohen, 1988)</td></tr>
+   <tr class="sec"><td colspan="3">Współczynniki</td></tr>
+   <tr><td>b (Oszacowanie)</td><td>o ile zmienia się przewidywana wartość, gdy predyktor rośnie o 1, a pozostałe predyktory się nie zmieniają</td><td>w jednostkach zmiennych; służy do równania regresji; nie porównujemy predyktorów przez b</td></tr>
+   <tr><td>β (Stand. oszacowanie)</td><td>ten sam współczynnik po sprowadzeniu zmiennych do jednej skali</td><td>porównujemy |β|: większe = silniej związany predyktor</td></tr>
+   <tr><td>Predyktor 0/1</td><td>np. 0 = samica, 1 = samiec albo Czynniki z poziomem referencyjnym</td><td>b = różnica między kategorią a kategorią referencyjną przy tych samych wartościach pozostałych predyktorów</td></tr>
+   <tr class="sec"><td colspan="3">Założenia</td></tr>
+   <tr><td>VIF</td><td>współliniowość predyktorów; tolerancja = 1 / VIF</td><td>poniżej 5 zwykle akceptowalne (konwencja, część autorów przyjmuje 10)</td></tr>
+   <tr><td>Dystans Cooka</td><td>jak bardzo jedna obserwacja zmienia wyniki</td><td>powyżej 1: obserwacja może silnie wpływać na model, trzeba się jej przyjrzeć</td></tr>
+   <tr><td>Reszty</td><td>różnice między wartościami prawdziwymi a przewidywanymi</td><td>wykres Q-Q: punkty blisko prostej; wykres reszt: równa chmura wokół zera</td></tr>
+  </tbody></table></div>
+</section>
+
+<div class="two">
+ <section class="section" aria-labelledby="qH"><header><div class="eyebrow">Sprawdź się</div><h2 id="qH">Szybki quiz</h2></header>
+  <div class="quiz" id="quiz"></div><div class="row"><span class="score" id="qScore">0 / 8</span><button class="btn" type="button" id="qReset" style="font-size:.8rem">Od nowa</button></div></section>
+ <section class="section" aria-labelledby="jH"><header><div class="eyebrow">W programie</div><h2 id="jH">Jak to zrobić w Jamovi?</h2></header>
+  <div class="jam"><h3>Regresja liniowa</h3><span class="path">Analizy → Regresja → Regresja liniowa</span><p>Zmienną zależną przenieś do pola <b>Zmienna zależna</b>, predyktory ilościowe do pola <b>Covariates</b>, a jakościowe do pola <b>Czynniki</b>.</p></div>
+  <div class="jam"><h3>Co zaznaczyć</h3><span class="path">Dopasowanie modelu i Współczynniki modelu</span><p>W dopasowaniu modelu: R, R², <b>skorygowane R²</b>, RMSE i <b>test F</b>. We współczynnikach: <b>Stand. oszacowanie</b>, żeby dostać β.</p></div>
+  <div class="jam"><h3>Założenia</h3><span class="path">Sprawdzanie założeń i Podsumowanie danych</span><p><b>Statystyki współliniowości</b> (VIF i tolerancja), <b>wykres Q-Q reszt</b>, <b>wykresy reszt</b> i <b>dystans Cooka</b>. Wykresy punktowe zrób w Eksploracji.</p></div>
+  <div class="jam"><h3>Predyktor jakościowy</h3><span class="path">Czynniki → Poziomy referencyjne</span><p>Wybierz kategorię, z którą Jamovi ma porównywać pozostałe (np. samica albo niska aktywność). Możesz też utworzyć zmienną 0/1 przez Dane → Przekształć.</p></div>
+  <p class="hint">Nazwy poleceń mogą się nieco różnić w zależności od wersji językowej Jamovi.</p>
+ </section>
+</div>
+
+<footer><span>mgr Michał Zięba, USWPS Poznań – materiały dydaktyczne</span><span>Wielozmiennowa analiza regresji</span></footer>
+</div>
+<script>
+(function(){
+/* ---- statystyka: rozkłady, losowanie, testy ---- */
+function lgamma(x){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);x-=1;let a=c[0];const t=x+g+0.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
+function betacf(x,a,b){const MAXIT=300,EPS=3e-14,FPMIN=1e-300;let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<FPMIN)d=FPMIN;d=1/d;let h=d;
+  for(let m=1;m<=MAXIT;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<EPS)break}return h}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betacf(x,a,b)/a:1-bt*betacf(1-x,b,a)/b}
+const tPdf=(t,df)=>Math.exp(lgamma((df+1)/2)-lgamma(df/2)-0.5*Math.log(df*Math.PI)-(df+1)/2*Math.log(1+t*t/df));
+const tP2=(t,df)=>ibeta(df/(df+t*t),df/2,0.5);            /* dwustronne p */
+const tP1=(t,df)=>t>=0?tP2(t,df)/2:1-tP2(t,df)/2;          /* jednostronne p (prawy ogon) */
+const fPdf=(x,d1,d2)=>x<=0?0:Math.exp(0.5*(d1*Math.log(d1*x)+d2*Math.log(d2)-(d1+d2)*Math.log(d1*x+d2))-Math.log(x)-(lgamma(d1/2)+lgamma(d2/2)-lgamma((d1+d2)/2)));
+const fSf=(x,d1,d2)=>x<=0?1:ibeta(d2/(d2+d1*x),d2/2,d1/2);
+const nPdf=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+function nSf(z){/* P(Z>z) */const t=1/(1+0.2316419*Math.abs(z));const d=0.3989422804014327*Math.exp(-z*z/2);
+  const p=d*t*(0.31938153+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?p:1-p}
+function tCrit(df,a){let lo=0,hi=50;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(tP2(m,df)>a)lo=m;else hi=m}return (lo+hi)/2}
+function fCrit(d1,d2,a){let lo=0,hi=200;for(let i=0;i<90;i++){const m=(lo+hi)/2;if(fSf(m,d1,d2)>a)lo=m;else hi=m}return (lo+hi)/2}
+
+/* generator z ziarnem: te same wyniki przy każdym otwarciu */
+function RNG(seed){let s=seed>>>0||1;const u=()=>{s+=0x6D2B79F5;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+  let spare=null;const n=()=>{if(spare!==null){const v=spare;spare=null;return v}let a,b,r;do{a=2*u()-1;b=2*u()-1;r=a*a+b*b}while(r>=1||r===0);const m=Math.sqrt(-2*Math.log(r)/r);spare=b*m;return a*m};
+  const gam=k=>{if(k<1)return gam(k+1)*Math.pow(u(),1/k);const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{x=n();v=1+c*x}while(v<=0);v=v*v*v;const uu=u();if(uu<1-0.0331*x*x*x*x||Math.log(uu)<0.5*x*x+d*(1-v+Math.log(v)))return d*v}};
+  return {u,n,gam}}
+
+/* populacje: każda ma średnią 0 i odchylenie standardowe 1 (H0 prawdziwa, gdy grupy losujemy z tej samej) */
+const POPS={
+  normal:{name:'normalny',draw:r=>r.n()},
+  skew:{name:'lekko skośny',draw:r=>(2*r.gam(4)-8)/4},                         /* chi²(8): skośność 1 */
+  exp:{name:'silnie skośny',draw:r=>-Math.log(1-r.u())-1},                      /* wykładniczy: skośność 2 */
+  logn:{name:'skrajnie skośny',draw:r=>(Math.exp(r.n())-1.6487212707)/2.1611974158}, /* log-normalny σ=1: skośność 6,2 */
+  heavy:{name:'grube ogony',draw:r=>{const z=r.n(),c=2*r.gam(1.5);return z/Math.sqrt(c/3)/Math.sqrt(3)}}, /* t(3) */
+  unif:{name:'płaski',draw:r=>(r.u()-0.5)*3.4641016151},
+  bimod:{name:'dwumodalny',draw:r=>((r.u()<0.5?-1.5:1.5)+0.5*r.n())/1.5811388301},
+  outl:{name:'z wartościami odstającymi',draw:r=>(r.u()<0.05?5*r.n():r.n())/1.4832396974}
+};
+
+/* statystyki testowe */
+function meanVar(a){let m=0;for(const v of a)m+=v;m/=a.length;let s=0;for(const v of a)s+=(v-m)*(v-m);return [m,s/(a.length-1)]}
+function tStudent(a,b){const [m1,v1]=meanVar(a),[m2,v2]=meanVar(b),n1=a.length,n2=b.length;const sp=((n1-1)*v1+(n2-1)*v2)/(n1+n2-2);return {t:(m1-m2)/Math.sqrt(sp*(1/n1+1/n2)),df:n1+n2-2,m1,m2,s1:Math.sqrt(v1),s2:Math.sqrt(v2)}}
+function tWelch(a,b){const [m1,v1]=meanVar(a),[m2,v2]=meanVar(b),n1=a.length,n2=b.length;const q1=v1/n1,q2=v2/n2;return {t:(m1-m2)/Math.sqrt(q1+q2),df:(q1+q2)*(q1+q2)/(q1*q1/(n1-1)+q2*q2/(n2-1))}}
+function fFisher(G){const k=G.length;let N=0,gm=0;const mv=G.map(g=>{const r=meanVar(g);N+=g.length;gm+=r[0]*g.length;return r});gm/=N;
+  let ssb=0,ssw=0;G.forEach((g,i)=>{ssb+=g.length*(mv[i][0]-gm)**2;ssw+=(g.length-1)*mv[i][1]});return {F:(ssb/(k-1))/(ssw/(N-k)),d1:k-1,d2:N-k}}
+function fWelch(G){const k=G.length;const mv=G.map(meanVar);const w=G.map((g,i)=>g.length/mv[i][1]);const W=w.reduce((a,b)=>a+b,0);
+  const mw=w.reduce((s,wi,i)=>s+wi*mv[i][0],0)/W;const A=w.reduce((s,wi,i)=>s+wi*(mv[i][0]-mw)**2,0)/(k-1);
+  const L=w.reduce((s,wi,i)=>s+(1-wi/W)**2/(G[i].length-1),0);const B=1+2*(k-2)*L/(k*k-1);return {F:A/B,d1:k-1,d2:(k*k-1)/(3*L)}}
+function mannU(a,b){const all=a.map(v=>[v,0]).concat(b.map(v=>[v,1])).sort((x,y)=>x[0]-y[0]);let R1=0;all.forEach((e,i)=>{if(!e[1])R1+=i+1});
+  const n1=a.length,n2=b.length,U1=n1*n2+n1*(n1+1)/2-R1;const mu=n1*n2/2,sd=Math.sqrt(n1*n2*(n1+n2+1)/12);return {U1,U:Math.min(U1,n1*n2-U1),z:(U1-mu)/sd}}
+/* dokładny rozkład U przy H0: liczba ułożeń rang dających każdą wartość U */
+function uCounts(n1,n2){const memo=new Map();const f=(a,b)=>{const key=a+','+b;if(memo.has(key))return memo.get(key);let r;
+  if(a===0||b===0){r=[1]}else{const x=f(a-1,b),y=f(a,b-1);r=new Array(a*b+1).fill(0);x.forEach((c,u)=>r[u+b]+=c);y.forEach((c,u)=>r[u]+=c)}memo.set(key,r);return r};return f(n1,n2)}
+/* ANOVA z powtarzanym pomiarem (k pomiarów) + epsilon Greenhouse'a-Geissera z próby */
+function rmAnova(X){const n=X.length,k=X[0].length;let gm=0;const cm=new Array(k).fill(0),rm=X.map(r=>{let s=0;r.forEach((v,j)=>{s+=v;cm[j]+=v});gm+=s;return s/k});
+  gm/=n*k;cm.forEach((v,j)=>cm[j]=v/n);let ssc=0,sse=0;cm.forEach(v=>ssc+=n*(v-gm)**2);
+  X.forEach((r,i)=>r.forEach((v,j)=>{const e=v-rm[i]-cm[j]+gm;sse+=e*e}));const d1=k-1,d2=(k-1)*(n-1);
+  /* kowariancja i podwójnie scentrowana macierz -> epsilon */
+  const S=[];for(let a=0;a<k;a++){S.push([]);for(let b=0;b<k;b++){let s=0;X.forEach(r=>s+=(r[a]-cm[a])*(r[b]-cm[b]));S[a].push(s/(n-1))}}
+  const rmS=S.map(r=>r.reduce((x,y)=>x+y,0)/k),gS=rmS.reduce((x,y)=>x+y,0)/k;let tr=0,tr2=0;
+  for(let a=0;a<k;a++)for(let b=0;b<k;b++){const c=S[a][b]-rmS[a]-rmS[b]+gS;if(a===b)tr+=c;tr2+=c*c}
+  const eps=Math.min(1,Math.max(1/(k-1),tr*tr/((k-1)*tr2)));return {F:(ssc/d1)/(sse/d2),d1,d2,eps}}
+
+/* format liczb po polsku */
+const pl=(x,d=2)=>Number(x).toFixed(d).replace('.',',');
+const plp=p=>p<0.001?'< 0,001':pl(p,3);
+/* ---- dodatkowe: odwrotność rozkładu normalnego, Shapiro-Wilk, Levene, Mauchly, ANOVA ---- */
+function invNorm(p){const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-7.784894002430293e-03,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[7.784695709041462e-03,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const pl=0.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  q=p-0.5;r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+function shapiro(x){const n=x.length;if(n<3)return {W:NaN,p:NaN};const y=[...x].sort((a,b)=>a-b);const m=[];for(let i=1;i<=n;i++)m.push(invNorm((i-0.375)/(n+0.25)));
+  let mm=0;m.forEach(v=>mm+=v*v);const u=1/Math.sqrt(n);const a=new Array(n).fill(0);
+  const an=-2.706056*u**5+4.434685*u**4-2.071190*u**3-0.147981*u*u+0.221157*u+m[n-1]/Math.sqrt(mm);
+  let phi;if(n>5){const an1=-3.582633*u**5+5.682633*u**4-1.752461*u**3-0.293762*u*u+0.042981*u+m[n-2]/Math.sqrt(mm);
+    phi=(mm-2*m[n-1]**2-2*m[n-2]**2)/(1-2*an*an-2*an1*an1);for(let i=2;i<n-2;i++)a[i]=m[i]/Math.sqrt(phi);a[n-1]=an;a[0]=-an;a[n-2]=an1;a[1]=-an1}
+  else{phi=(mm-2*m[n-1]**2)/(1-2*an*an);for(let i=1;i<n-1;i++)a[i]=m[i]/Math.sqrt(phi);a[n-1]=an;a[0]=-an}
+  if(n===3){a[0]=-Math.SQRT1_2;a[1]=0;a[2]=Math.SQRT1_2}
+  let mean=0;y.forEach(v=>mean+=v);mean/=n;let ss=0,num=0;y.forEach((v,i)=>{ss+=(v-mean)**2;num+=a[i]*v});const W=Math.min(1,num*num/ss);
+  let p;if(n===3){p=Math.max(0,Math.min(1,6/Math.PI*(Math.asin(Math.sqrt(W))-Math.asin(Math.sqrt(0.75)))))}
+  else if(n<=11){const g=0.459*n-2.273,w=-Math.log(g-Math.log(1-W)),mu=0.5440-0.39978*n+0.025054*n*n-0.0006714*n**3,s=Math.exp(1.3822-0.77857*n+0.062767*n*n-0.0020322*n**3);p=nSf((w-mu)/s)}
+  else{const l=Math.log(n),w=Math.log(1-W),mu=0.0038915*l**3-0.083751*l*l-0.31082*l-1.5861,s=Math.exp(0.0030302*l*l-0.082676*l-0.4803);p=nSf((w-mu)/s)}
+  return {W,p}}
+/* ---- korelacje ---- */
+function ranks(a){const idx=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]);const r=new Array(a.length);
+  for(let i=0;i<idx.length;){let j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;const av=(i+j)/2+1;for(let k=i;k<=j;k++)r[idx[k][1]]=av;i=j+1}return r}
+function pearson(x,y){const n=x.length;let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i]}mx/=n;my/=n;let sxy=0,sxx=0,syy=0;
+  for(let i=0;i<n;i++){const a=x[i]-mx,b=y[i]-my;sxy+=a*b;sxx+=a*a;syy+=b*b}return sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):NaN}
+const spearman=(x,y)=>pearson(ranks(x),ranks(y));
+/* istotność współczynnika korelacji: t = r·√(n−2)/√(1−r²), df = n − 2 (tak liczy Jamovi) */
+function corP(r,n){if(!isFinite(r)||n<3)return NaN;if(Math.abs(r)>=1)return 0;const t=r*Math.sqrt((n-2)/(1-r*r));return tP2(Math.abs(t),n-2)}
+const corT=(r,n)=>r*Math.sqrt((n-2)/(1-r*r));
+/* para zmiennych o DOKŁADNIE zadanej korelacji w próbie */
+function exactPair(n,r,rng){const a=[],b=[];for(let i=0;i<n;i++){a.push(rng.n());b.push(rng.n())}
+  const st=v=>{let m=0;v.forEach(x=>m+=x);m/=v.length;let s=0;v.forEach(x=>s+=(x-m)**2);s=Math.sqrt(s);return v.map(x=>(x-m)/s)};
+  const z1=st(a);let z2=st(b);let d=0;for(let i=0;i<n;i++)d+=z1[i]*z2[i];z2=st(z2.map((v,i)=>v-d*z1[i]));
+  const k=Math.sqrt(Math.max(0,1-r*r));return [z1.map(v=>v*Math.sqrt(n)),z1.map((v,i)=>(r*v+k*z2[i])*Math.sqrt(n))]}
+const mi=x=>String(x).replace('-','−');
+const pls=(x,d=2)=>mi(pl(Math.abs(x)<0.5*Math.pow(10,-d)?0:x,d));
+/* opis siły związku (Cohen 1988) */
+const sila=r=>{const a=Math.abs(r);return a<0.1?'brak lub znikomy':a<0.3?'słaby':a<0.5?'umiarkowany':'silny'};
+function levene(G){const Z=G.map(g=>{const m=g.reduce((a,b)=>a+b,0)/g.length;return g.map(v=>Math.abs(v-m))});const o=fFisher(Z);return {F:o.F,d1:o.d1,d2:o.d2,p:fSf(o.F,o.d1,o.d2)}}
+
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+function el(tag,a,p,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;if(p)p.appendChild(e);return e}
+const COL={blue:'#1f78c8',red:'#e3201b',green:'#22a447',yellow:'#ffc21a',ink:'#111',grid:'#ebe8ee',soft:'#5d5a63'};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const fmtP=p=>!isFinite(p)?'–':p<0.001?'< 0,001':pl(p,3);
+const fmtPe=p=>!isFinite(p)?'–':p<0.001?'p < 0,001':'p = '+pl(p,3);
+function niceStep(span,k){const raw=span/k,m=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/m;return (f<1.5?1:f<3?2:f<7?5:10)*m}
+function range(v,pad){let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<1e-9){lo-=1;hi+=1}const st=niceStep(hi-lo,6);return {lo:Math.floor((lo-pad*(hi-lo))/st)*st,hi:Math.ceil((hi+pad*(hi-lo))/st)*st,st}}
+const ticks=(r)=>{const o=[];for(let x=r.lo;x<=r.hi+1e-9;x+=r.st)o.push(+x.toFixed(6));return o};
+const fnum=v=>mi(String(+v.toFixed(4)).replace('.',','));
+function linfit(x,y){const n=x.length;let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i]}mx/=n;my/=n;let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2}const b=sxx?sxy/sxx:0;return [my-b*mx,b,mx,my]}
+function quadR2(x,y){/* R² regresji kwadratowej */const n=x.length;let mx=0;x.forEach(v=>mx+=v);mx/=n;const u=x.map(v=>v-mx),w=u.map(v=>v*v);
+  const A=[[n,0,0],[0,0,0],[0,0,0]],b=[0,0,0];const cols=[x.map(()=>1),u,w];for(let i=0;i<3;i++){for(let j=0;j<3;j++){let s=0;for(let k=0;k<n;k++)s+=cols[i][k]*cols[j][k];A[i][j]=s}let s=0;for(let k=0;k<n;k++)s+=cols[i][k]*y[k];b[i]=s}
+  const M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<3;i++){let p=i;for(let r=i+1;r<3;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];if(Math.abs(M[i][i])<1e-12)return 0;for(let r=0;r<3;r++)if(r!==i){const f=M[r][i]/M[i][i];for(let c=i;c<4;c++)M[r][c]-=f*M[i][c]}}
+  const be=M.map((r,i)=>r[3]/r[i]);let my=0;y.forEach(v=>my+=v);my/=n;let ss=0,se=0;for(let k=0;k<n;k++){const f=be[0]+be[1]*u[k]+be[2]*w[k];se+=(y[k]-f)**2;ss+=(y[k]-my)**2}return ss?1-se/ss:0}
+function skKu(v){const n=v.length;if(n<4)return [NaN,NaN];let m=0;v.forEach(x=>m+=x);m/=n;let m2=0,m3=0,m4=0;v.forEach(x=>{const d=x-m;m2+=d*d;m3+=d**3;m4+=d**4});m2/=n;m3/=n;m4/=n;if(!m2)return [0,0];
+  const g1=m3/m2**1.5,g2=m4/(m2*m2)-3;return [Math.sqrt(n*(n-1))/(n-2)*g1,(n-1)/((n-2)*(n-3))*((n+1)*g2+6)]}
+
+
+function hist(svg,v,color,label){svg.innerHTML='';const W=440,H=200,L=12,R=W-12,T=10,B=H-36;const n=v.length;const r=range(v,0);const k=Math.max(5,Math.min(20,Math.round(Math.sqrt(n)*1.3)));const bw=(r.hi-r.lo)/k;
+  const c=new Array(k).fill(0);v.forEach(x=>{let i=Math.floor((x-r.lo)/bw);if(i>=k)i=k-1;if(i<0)i=0;c[i]++});const mx=Math.max(...c);
+  let m=0;v.forEach(x=>m+=x);m/=n;let s=0;v.forEach(x=>s+=(x-m)**2);s=Math.sqrt(s/(n-1))||1;const peak=n*bw*nPdf(0)/s;const ym=Math.max(mx,peak)*1.08;
+  const sx=x=>L+(x-r.lo)/(r.hi-r.lo)*(R-L),sy=y=>B-y/ym*(B-T);
+  c.forEach((h,i)=>{if(h)el('rect',{x:sx(r.lo+i*bw)+.5,y:sy(h),width:Math.max(1,sx(r.lo+(i+1)*bw)-sx(r.lo+i*bw)-1),height:B-sy(h),fill:color,'fill-opacity':.55,stroke:color},svg)});
+  let d='';for(let i=0;i<=200;i++){const x=r.lo+(r.hi-r.lo)*i/200;d+=(d?'L':'M')+sx(x).toFixed(1)+' '+sy(n*bw*nPdf((x-m)/s)/s).toFixed(1)}el('path',{d,fill:'none',stroke:COL.ink,'stroke-width':2.5,'stroke-dasharray':'6 5'},svg);
+  el('line',{x1:L,x2:R,y1:B,y2:B,stroke:COL.ink,'stroke-width':3},svg);
+  ticks(r).forEach(t=>el('text',{x:sx(t),y:B+20,'text-anchor':'middle','font-size':14},svg,fnum(t)));
+  el('text',{x:R,y:T+14,'text-anchor':'end','font-size':13,fill:COL.soft},svg,'– – krzywa normalna')}
+
+
+function scatter(svg,x,y,o){svg.innerHTML='';const W=+svg.viewBox.baseVal.width,H=+svg.viewBox.baseVal.height;const L=o.L??74,R=W-16,T=o.T??16,B=H-58;
+  const rx=o.rx||range(x,.06),ry=o.ry||range(y,.06);
+  const sx=v=>L+(v-rx.lo)/(rx.hi-rx.lo)*(R-L),sy=v=>B-(v-ry.lo)/(ry.hi-ry.lo)*(B-T);
+  ticks(rx).forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:T,y2:B,stroke:COL.grid,'stroke-width':1.5},svg);el('text',{x:sx(t),y:B+24,'text-anchor':'middle','font-size':16},svg,fnum(t))});
+  ticks(ry).forEach(t=>{el('line',{x1:L,x2:R,y1:sy(t),y2:sy(t),stroke:COL.grid,'stroke-width':1.5},svg);el('text',{x:L-8,y:sy(t)+5,'text-anchor':'end','font-size':16},svg,fnum(t))});
+  el('line',{x1:L,x2:R,y1:B,y2:B,stroke:COL.ink,'stroke-width':3},svg);el('line',{x1:L,x2:L,y1:T,y2:B,stroke:COL.ink,'stroke-width':3},svg);
+  el('text',{x:(L+R)/2,y:H-10,'text-anchor':'middle','font-size':17,'font-weight':700},svg,o.xl||'');el('text',{x:16,y:(T+B)/2,'text-anchor':'middle','font-size':17,'font-weight':700,transform:`rotate(-90 16 ${(T+B)/2})`},svg,o.yl||'');
+  const cid='c'+Math.random().toString(36).slice(2);el('rect',{x:L,y:T,width:R-L,height:B-T},el('clipPath',{id:cid},el('defs',{},svg)));const g=el('g',{'clip-path':`url(#${cid})`},svg);
+  if(o.means){const [,,mx,my]=linfit(x,y);el('line',{x1:sx(mx),x2:sx(mx),y1:T,y2:B,stroke:COL.soft,'stroke-width':2,'stroke-dasharray':'6 6'},g);el('line',{x1:L,x2:R,y1:sy(my),y2:sy(my),stroke:COL.soft,'stroke-width':2,'stroke-dasharray':'6 6'},g)}
+  if(o.line&&x.length>1){const [a,b]=linfit(x,y);el('line',{x1:sx(rx.lo),x2:sx(rx.hi),y1:sy(a+b*rx.lo),y2:sy(a+b*rx.hi),stroke:o.lc||COL.blue,'stroke-width':4,opacity:.85},g)}
+  const rr=x.length>150?5:x.length>60?7:9;
+  const pts=x.map((v,i)=>el('circle',{cx:sx(v),cy:sy(y[i]),r:o.hl&&o.hl.has(i)?rr+3:rr,fill:o.hl&&o.hl.has(i)?COL.yellow:(o.c||COL.blue),'fill-opacity':.78,stroke:o.hl&&o.hl.has(i)?COL.ink:'#fff','stroke-width':o.hl&&o.hl.has(i)?2.5:1.5,class:'pt'},g));
+  return {sx,sy,ix:px=>rx.lo+(px-L)/(R-L)*(rx.hi-rx.lo),iy:py=>ry.lo+(B-py)/(B-T)*(ry.hi-ry.lo),pts,rx,ry,L,R,T,B}}
+
+const PRE0=[["Psy: wzrost i karma", {"dv": "waga psa", "unit": "kg", "N": 60, "R2": 0.711, "RMSE": 3.81, "Cook": 0.1, "b0": -6.293, "rows": [["wzrost_cm", 0.113, 0.119, 0.195, 1.61, 0], ["karma_g", 0.046, 0.765, "<.001", 1.61, 0]], "adj": 0.701, "F": 70.04}], ["Psy: wiek i płeć", {"dv": "waga psa", "unit": "kg", "N": 60, "R2": 0.823, "RMSE": 2.978, "Cook": 0.093, "b0": -9.658, "rows": [["wzrost_cm", 0.116, 0.123, 0.097, 1.64, 0], ["karma_g", 0.047, 0.782, "<.001", 1.62, 0], ["wiek_lata", 0.048, 0.022, 0.708, 1.02, 0], ["samiec – samica", 4.75, "", "<.001", 1.0, 1]], "adj": 0.81, "F": 64.08}]];
+/* ================= pulpit: analiza regresji ================= */
+function pill(ok,t,warn){return `<span class="pill ${ok?'g':warn?'y':'r'}">${t}</span>`}
+const num=s=>{if(s==null)return NaN;s=String(s).trim().replace(',','.').replace('−','-');if(!s)return NaN;if(/^</.test(s))return 0.0009;return +s};
+const fp=p=>p<0.001?'<i>p</i> &lt; 0,001':'<i>p</i> = '+pl(p,3);
+const fpT=p=>p<0.001?'p < 0,001':'p = '+pl(p,3);
+const PRE=PRE0.concat([
+ ['Model nieistotny',{dv:'satysfakcja z pracy',unit:'pkt',N:45,R2:.072,RMSE:6.41,Cook:.21,b0:31.2,rows:[['ekstrawersja',.084,.171,.262,1.12,0],['wiek',-.052,-.118,.438,1.12,0]]}],
+ ['Współliniowość',{dv:'objawy depresji',unit:'pkt',N:120,R2:.412,RMSE:5.12,Cook:.08,b0:2.31,rows:[['neurotyczność',.214,.338,.061,7.84,0],['lęk jako cecha',.188,.301,.094,7.84,0],['wsparcie',-.152,-.201,.004,1.09,0]]}],
+ ['Obserwacja wpływowa',{dv:'wynik egzaminu',unit:'pkt',N:38,R2:.284,RMSE:8.77,Cook:2.41,b0:12.6,rows:[['godziny nauki',1.35,.498,.002,1.04,0],['lęk egzaminacyjny',-.21,-.142,.354,1.04,0]]}],
+ ['Puste pola',{dv:'',unit:'',N:'',R2:'',RMSE:'',Cook:'',b0:'',rows:[['','','','','',0],['','','','','',0]]}]]);
+let S={rows:[]};
+const inp=(v,cls,w)=>{const s=v==null?'':String(v);return `<input class="${cls}" value="${s.startsWith('<')?s.replace(',','.'):s.replace('.',',')}" ${w?`style="min-width:${w}"`:''}>`};
+function drawTab(){const t=$('ptab');t.innerHTML=S.rows.map((r,i)=>`<tbody data-i="${i}"><tr><td colspan="3">${inp(r[0],'tin nm')}</td><td style="text-align:left;font-size:.72rem;font-weight:700;color:var(--soft)"><label><input type="checkbox" class="cat" ${r[5]?'checked':''}> 0/1</label></td></tr>
+  <tr class="lab4"><td>b</td><td>β</td><td>p</td><td>VIF</td></tr><tr><td>${inp(r[1],'cin')}</td><td>${inp(r[2],'cin')}</td><td>${inp(r[3],'cin')}</td><td>${inp(r[4],'cin')}</td></tr></tbody>`).join('');
+  t.querySelectorAll('tbody[data-i]').forEach(tb=>{const i=+tb.dataset.i;const ins=[tb.querySelector('.nm'),...tb.querySelectorAll('.cin'),tb.querySelector('.cat')];
+    ins.forEach((x,j)=>x.addEventListener(x.type==='checkbox'?'change':'input',()=>{S.rows[i][j]=x.type==='checkbox'?(x.checked?1:0):x.value;run();if(j===0||j===5)drawCalc()}))});
+  drawCalc()}
+function applyPre(k){const p=PRE[k][1];$('dvName').value=p.dv;$('dvUnit').value=p.unit;$('inN').value=String(p.N).replace('.',',');$('inR2').value=String(p.R2).replace('.',',');$('inRMSE').value=String(p.RMSE).replace('.',',');$('inAdj').value=String(p.adj??'').replace('.',',');$('inF').value=String(p.F??'').replace('.',',');$('inCook').value=String(p.Cook).replace('.',',');$('inB0').value=String(p.b0).replace('.',',').replace('-','−');
+  S.rows=p.rows.map(r=>r.slice());calcV=[];[...$('presets').children].forEach((b,i)=>b.classList.toggle('sel',i===k));drawTab();run()}
+PRE.forEach(([lab],k)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=lab;b.onclick=()=>applyPre(k);$('presets').appendChild(b)});
+['dvName','dvUnit','inN','inR2','inAdj','inF','inRMSE','inCook','inB0'].forEach(id=>$(id).addEventListener('input',()=>{run();if(id==='inB0')drawCalc()}));
+$('addP').onclick=()=>{if(S.rows.length>=8)return;S.rows.push(['','','','','',0]);drawTab();run()};
+$('delP').onclick=()=>{if(S.rows.length<=1)return;S.rows.pop();drawTab();run()};
+
+let calcV=[];
+function drawCalc(){const c=$('calc');calcV=S.rows.map((_,i)=>calcV[i]??'');
+  c.innerHTML=S.rows.map((r,i)=>`<label>${r[0]||'predyktor '+(i+1)}${r[5]?' (0 lub 1)':''}<input class="cin cv" data-i="${i}" value="${calcV[i]}"></label>`).join('');
+  c.querySelectorAll('.cv').forEach(x=>x.addEventListener('input',()=>{calcV[+x.dataset.i]=x.value;pred()}));pred()}
+function pred(){const b0=num($('inB0').value);const P=S.rows.map(r=>num(r[1]));const unit=$('dvUnit').value.trim();
+  if(!isFinite(b0)||P.some(v=>!isFinite(v))){$('pred').innerHTML='';return}
+  const xs=calcV.map(num);if(xs.some(v=>!isFinite(v))){$('pred').innerHTML='<span class="tipline">Wpisz wartości wszystkich predyktorów.</span>';return}
+  const y=b0+P.reduce((s,b,i)=>s+b*xs[i],0);
+  $('pred').innerHTML=`<span class="k">wartość przewidywana</span><b>${pl(y,2)}${unit?' '+unit:''}</b><small>${pls(b0,3)}${P.map((b,i)=>` + ${pl(b,3)} · ${pl(xs[i],xs[i]%1?2:0)}`).join('').replace(/\+ -/g,'− ').replace(/\+ −/g,'− ')}</small>`}
+
+function run(){
+  const N=num($('inN').value),R2=num($('inR2').value),rmse=num($('inRMSE').value),cook=num($('inCook').value),b0=num($('inB0').value);
+  const dv=$('dvName').value.trim()||'zmienna zależna',unit=$('dvUnit').value.trim();
+  const rows=S.rows.map(r=>({n:(r[0]||'').trim(),b:num(r[1]),beta:num(r[2]),p:num(r[3]),vif:num(r[4]),cat:!!r[5]})).filter(r=>r.n||isFinite(r.b));
+  const k=S.rows.length;const df2=N-k-1;
+  const ok=isFinite(N)&&isFinite(R2)&&R2>=0&&R2<1&&df2>0;
+  if(!ok){['vF','vP','vAdj','vF2','vRMSE','vTop','vSig'].forEach(i=>$(i).textContent='–');$('aTiles').innerHTML='';$('rec').className='rec s';$('rec').innerHTML='<b>Wpisz N i R²</b> (R² między 0 a 1). Liczba osób musi być większa niż liczba predyktorów + 1.';$('betaSvg').innerHTML='';$('eq').innerHTML='';$('desc').textContent='';$('apa').textContent='';return}
+  const Fi=num($('inF').value),Ai=num($('inAdj').value);const F=isFinite(Fi)&&Fi>0?Fi:(R2/k)/((1-R2)/df2),p=fSf(F,k,df2),adj=isFinite(Ai)?Ai:1-(1-R2)*(N-1)/df2,f2=R2/(1-R2);const sig=p<.05;
+  $('vF').innerHTML=`<i>F</i>(${k}, ${df2}) = ${pl(F)}`;$('vP').innerHTML=pill(sig,sig?(p<.001?'&lt; 0,001':pl(p,3)):pl(p,3));
+  $('vAdj').innerHTML=`${pls(adj)}<br><small style="font-family:var(--f-body);font-size:.75rem">ok. ${Math.max(0,Math.round(100*adj))}% zmienności</small>`;
+  $('vF2').innerHTML=`${pl(f2)}<br><small style="font-family:var(--f-body);font-size:.75rem">${f2<.02?'znikomy':f2<.15?'mały':f2<.35?'średni':'duży'} efekt</small>`;
+  $('vRMSE').innerHTML=isFinite(rmse)?`${pl(rmse)}${unit?' '+unit:''}<br><small style="font-family:var(--f-body);font-size:.75rem">średni błąd przewidywania</small>`:'–';
+  /* predyktory */
+  const quant=rows.filter(r=>!r.cat&&isFinite(r.beta)&&isFinite(r.p)&&r.p<.05);const top=quant.slice().sort((a,b)=>Math.abs(b.beta)-Math.abs(a.beta))[0];
+  const sigs=rows.filter(r=>isFinite(r.p)&&r.p<.05),ns=rows.filter(r=>isFinite(r.p)&&r.p>=.05);
+  $('vTop').innerHTML=top?`${top.n} <span style="font-size:.85rem">(β = ${pls(top.beta)})</span>`:'–';
+  $('vSig').innerHTML=rows.length?(sigs.length?sigs.map(r=>`<b>${r.n}</b> (${r.p<.001?'p &lt; 0,001':'p = '+pl(r.p,3)})`).join(', '):'brak')+(ns.length?`<br>nieistotne: ${ns.map(r=>r.n).join(', ')}`:''):'–';
+  /* założenia */
+  const vifs=rows.map(r=>r.vif).filter(isFinite),vmax=vifs.length?Math.max(...vifs):NaN;const perPred=N/k;
+  let at=`<div class="tile"><span class="k">największy VIF</span><span class="v small">${isFinite(vmax)?(vmax<5?pill(true,pl(vmax,2)):pill(false,pl(vmax,2),vmax<10)):pill(true,'nie dotyczy',true)}</span></div>`;
+  at+=`<div class="tile"><span class="k">największy dystans Cooka</span><span class="v small">${isFinite(cook)?(cook<1?pill(true,pl(cook,2)):pill(false,pl(cook,2))):'–'}</span></div>`;
+  at+=`<div class="tile"><span class="k">osób na predyktor</span><span class="v small">${perPred>=15?pill(true,pl(perPred,1)):pill(false,pl(perPred,1),perPred>=10)}</span></div>`;
+  at+=`<div class="tile"><span class="k">liniowość i reszty</span><span class="v small">${pill(true,'sprawdź wykresy',true)}</span></div>`;
+  $('aTiles').innerHTML=at;
+  /* rekomendacja */
+  const probs=[];if(isFinite(vmax)&&vmax>=5)probs.push(`współliniowość (VIF = ${pl(vmax,2)}): predyktory o wysokim VIF dzielą ze sobą dużo wariancji, więc ich współczynniki są niestabilne`);
+  if(isFinite(cook)&&cook>=1)probs.push(`obserwacja wpływowa (dystans Cooka = ${pl(cook,2)}): sprawdź, czy to nie błąd w danych, i porównaj wyniki z nią i bez niej`);
+  if(perPred<10)probs.push(`mała próba (${pl(perPred,1)} osoby na predyktor): wyniki mogą być niestabilne`);
+  $('rec').className='rec '+(probs.length?'s':sig?'p':'s');
+  $('rec').innerHTML=!sig?`<b>Model jest nieistotny.</b> Predyktory razem nie pozwalają przewidzieć zmiennej „${dv}” lepiej niż sama średnia. Współczynników pojedynczych predyktorów nie interpretujemy.${probs.length?' Dodatkowo: '+probs.join('; ')+'.':''}`
+    :probs.length?`<b>Model jest istotny, ale uwaga na założenia:</b> ${probs.join('; ')}.`:`<b>Model jest istotny, a założenia nie budzą zastrzeżeń.</b> Możesz interpretować współczynniki. Pamiętaj o wykresach punktowych, wykresie Q-Q i wykresie reszt.`;
+  drawBeta(rows);drawEq(rows,b0,dv);
+  /* opis */
+  const share=Math.max(0,Math.round(100*adj));
+  $('desc').innerHTML=sig?`Model jest istotny i wyjaśnia około ${share}% zmienności zmiennej „${dv}”. ${top&&sigs.length?`Najsilniej ze zmienną zależną wiąże się <b>${top.n}</b> (β = ${pls(top.beta)}). `:''}Pisz o predyktorach, które <b>pozwalają przewidzieć</b> zmienną zależną, a nie o przyczynach.`:`Model jest nieistotny. Opisz to krótko i nie interpretuj współczynników.`;
+  const sent=r=>`${r.n} (${r.cat||!isFinite(r.beta)?`<i>b</i> = ${pls(r.b)}`:`β = ${pls(r.beta)}`}; ${fp(r.p)})`;
+  $('apa').innerHTML=sig?`Przeprowadzono analizę regresji liniowej, w której zmienną zależną była zmienna „${dv}”. Model okazał się istotny statystycznie, <i>F</i>(${k}, ${df2}) = ${pl(F)}; ${fp(p)}; skorygowane <i>R</i>² = ${pls(adj)}, i wyjaśniał około ${share}% zmienności zmiennej zależnej.`+
+     (sigs.length?(sigs.length>1?` Istotnymi predyktorami były: ${sigs.map(sent).join(', ')}.`:` Istotnym predyktorem był ${sent(sigs[0])}.`):'')+(ns.length?(ns.length>1?` Nieistotne okazały się predyktory: ${ns.map(sent).join(', ')}.`:` Predyktor ${sent(ns[0])} nie był istotny.`):'')
+    :`Przeprowadzono analizę regresji liniowej, w której zmienną zależną była zmienna „${dv}”. Model okazał się nieistotny statystycznie, <i>F</i>(${k}, ${df2}) = ${pl(F)}; ${fp(p)}; skorygowane <i>R</i>² = ${pls(adj)}.`;
+}
+function drawBeta(rows){const svg=$('betaSvg');svg.innerHTML='';const q=rows.filter(r=>!r.cat&&isFinite(r.beta));if(!q.length){el('text',{x:260,y:150,'text-anchor':'middle','font-size':16},svg,'Wpisz β dla predyktorów ilościowych.');return}
+  const L=150,R=455,T=16,rowH=Math.min(48,(260-T)/q.length);const mx=Math.max(.5,...q.map(r=>Math.abs(r.beta)));const lim=Math.ceil(mx*10)/10;const sx=v=>L+(v+lim)/(2*lim)*(R-L);
+  [-lim,-lim/2,0,lim/2,lim].forEach(t=>{el('line',{x1:sx(t),x2:sx(t),y1:T,y2:T+q.length*rowH,stroke:'#e6e3ea','stroke-width':1.5},svg);el('text',{x:sx(t),y:T+q.length*rowH+20,'text-anchor':'middle','font-size':13},svg,pls(t,2))});
+  el('line',{x1:sx(0),x2:sx(0),y1:T-4,y2:T+q.length*rowH,stroke:'#111','stroke-width':2.5},svg);
+  q.forEach((r,i)=>{const y=T+i*rowH+rowH*.2,h=rowH*.6;const s=isFinite(r.p)&&r.p<.05;const x0=sx(Math.min(0,r.beta)),w=Math.abs(sx(r.beta)-sx(0));
+    el('rect',{x:x0,y,width:Math.max(2,w),height:h,fill:s?'var(--yellow)':'#fff',stroke:'#111','stroke-width':2.5},svg);
+    el('text',{x:L-8,y:y+h/2+5,'text-anchor':'end','font-size':14,'font-weight':700},svg,r.n.length>18?r.n.slice(0,17)+'…':r.n);
+    el('text',{x:r.beta>=0?sx(r.beta)+6:sx(r.beta)-6,y:y+h/2+5,'text-anchor':r.beta>=0?'start':'end','font-size':13},svg,pls(r.beta))})}
+function drawEq(rows,b0,dv){const e=$('eq');if(!isFinite(b0)||rows.some(r=>!isFinite(r.b))){e.innerHTML='<span class="tipline">Wpisz wyraz wolny i współczynniki b, żeby zobaczyć równanie.</span>';return}
+  e.innerHTML=`${dv} = ${pls(b0,3)}${rows.map(r=>` ${r.b<0?'−':'+'} ${pl(Math.abs(r.b),3)} · ${r.n}`).join('')}`}
+
+$('copy').onclick=()=>{try{navigator.clipboard.writeText($('apa').textContent);$('copy').textContent='Skopiowano';setTimeout(()=>$('copy').textContent='Kopiuj',1200)}catch(e){}};
+
+/* ---------- quiz ---------- */
+const QZ=[
+ ['Masz trzy predyktory. Które R² podajesz?',['R²','skorygowane R²','R'],1,'Zwykłe R² rośnie po dodaniu każdego predyktora, także bezużytecznego. Skorygowane R² bierze poprawkę na liczbę predyktorów.'],
+ ['Test F jest nieistotny, ale jeden predyktor ma p = 0,04. Co robisz?',['opisuję ten predyktor jako istotny','nie interpretuję współczynników, bo model jest nieistotny','usuwam pozostałe predyktory i liczę jeszcze raz, aż wyjdzie'],1,'Współczynniki interpretujemy dopiero wtedy, gdy model jako całość jest istotny. Dopasowywanie modelu do wyniku to błąd.'],
+ ['Wzrost: b = 0,113, β = 0,12. Karma: b = 0,046, β = 0,77. Który predyktor silniej wiąże się z wagą?',['wzrost, bo b jest większe','karma, bo β jest większe','nie da się porównać'],1,'b zależy od jednostek (centymetry i gramy). Porównujemy β.'],
+ ['VIF dwóch predyktorów wynosi 7,8. Co to oznacza?',['silną współliniowość','dobre dopasowanie modelu','obserwację wpływową'],0,'Predyktory są silnie skorelowane, więc trudno oddzielić, co każdy wnosi sam od siebie.'],
+ ['Jedna osoba ma dystans Cooka 2,4. Co robisz?',['nic','sprawdzam tę obserwację i porównuję wyniki z nią i bez niej','usuwam wszystkie osoby z Cookiem powyżej 0,5'],1,'Dystans Cooka powyżej 1 sugeruje obserwację wpływową. Najpierw sprawdzamy, skąd się wzięła.'],
+ ['Płeć: 0 = kobieta, 1 = mężczyzna, b = 3,2. Co to znaczy?',['mężczyźni mają średnio 3,2 pkt więcej niż kobiety przy tych samych wartościach pozostałych predyktorów','płeć wyjaśnia 3,2% zmienności','co trzeci mężczyzna ma wyższy wynik'],0,'Przy predyktorze 0/1 b to różnica między kategoriami, gdy pozostałe predyktory mają te same wartości.'],
+ ['RMSE = 3,8 kg. Co to znaczy?',['model myli się średnio o około 3,8 kg','model wyjaśnia 3,8% zmienności','waga rośnie o 3,8 kg'],0,'RMSE to średni błąd przewidywania w jednostkach zmiennej zależnej.'],
+ ['Model regresji na danych z jednego pomiaru jest istotny. Jaki wniosek jest poprawny?',['predyktory są przyczyną zmiennej zależnej','predyktory pozwalają przewidzieć zmienną zależną','zmienna zależna jest przyczyną predyktorów'],1,'Regresja na danych korelacyjnych mówi o przewidywaniu, a nie o przyczynach.']];
+let qa=store.get('reg-quiz',{});
+function quiz(){const box=$('quiz');box.innerHTML='';let sc=0;QZ.forEach((q,i)=>{const d=document.createElement('div');d.className='q';d.innerHTML=`<b>${q[0]}</b><div class="opts"></div><div class="why"></div>`;
+  q[1].forEach((o,j)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=o;if(qa[i]!=null){if(j===q[2])b.classList.add('ok');else if(j===qa[i])b.classList.add('no')}
+    b.onclick=()=>{if(qa[i]!=null)return;qa[i]=j;store.set('reg-quiz',qa);quiz()};d.querySelector('.opts').appendChild(b)});
+  if(qa[i]!=null){d.querySelector('.why').textContent=(qa[i]===q[2]?'Dobrze. ':'Nie tym razem. ')+q[3];if(qa[i]===q[2])sc++}box.appendChild(d)});$('qScore').textContent=sc+' / '+QZ.length}
+$('qReset').onclick=()=>{qa={};store.set('reg-quiz',qa);quiz()};quiz();
+applyPre(0);calcV=['50','360'];drawCalc();
+})();
+
+</script>
+</body>
+</html>
